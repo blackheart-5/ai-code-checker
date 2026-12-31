@@ -2,3 +2,4 @@ __pycache__/
 .pytest_cache/
 proxy/conf/
 HOW_IT_WORKS.md
+report.json

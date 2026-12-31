@@ -126,8 +126,10 @@
   <g class="log" id="l2"><text class="mono" xml:space="preserve" x="46" y="420">CONNECT  example.com</text><text class="mono no" x="480" y="420">blocked</text></g>
   <g class="log" id="l3"><text class="mono" xml:space="preserve" x="46" y="446">POST     pypi.org</text><text class="mono no" x="480" y="446">blocked</text></g>
 
-  <!-- next phase: change this to a solid box and animate it once it is built -->
-  <rect class="dash" x="650" y="340" width="280" height="125" rx="10"/>
-  <text class="name mid" x="790" y="395">Phase 3: report.json</text>
-  <text class="small mid" x="790" y="420">planned, not built yet</text>
+  <!-- report: stage results work, proxy events are the next part -->
+  <rect class="outer" x="650" y="340" width="280" height="125" rx="10"/>
+  <text class="name" x="666" y="366">report.json</text>
+  <text x="666" y="396">Stages: unpack, install, test</text>
+  <rect class="dash" x="666" y="412" width="248" height="38" rx="6"/>
+  <text class="small mid" x="790" y="436">proxy events: planned</text>
 </svg>

@@ -2,13 +2,13 @@
 
 A project to run untrusted code safely in a locked-down Kubernetes sandbox.
 
-**Status:** The sandbox works and has automated tests. The sandbox can reach only an allowlist proxy, which decides which sites it can connect to. The code checker is not built yet.
+**Status:** The sandbox works and has automated tests. The sandbox can reach only an allowlist proxy, which decides which sites it can connect to. A first version of the checker runs a Python project's tests inside the sandbox. It does not yet report what the code tried to do.
 
 ## How it works so far
 
 ![Animation: a package download from PyPI passes through the proxy. A request to example.com and a POST to PyPI are blocked by the proxy. A direct connection is stopped by the network policy.](docs/how-it-works.svg)
 
-Solid lines are working routes. Dashed lines to other sites are blocked routes. The dashed box is planned work.
+Solid lines are working routes. Dashed lines to other sites are blocked routes. Dashed text boxes are planned work.
 
 ## How the sandbox is protected
 
@@ -137,6 +137,40 @@ kubectl logs -f pip-test -n sandbox
 
 On 2026-12-31 this installed `requests` through the proxy, and a request to `example.com` was blocked with a 403.
 
+## Checking a project
+
+```
+python -m runner check samples/clean
+```
+
+This sends a project folder to the cluster and runs a Kubernetes Job with three stages. If a stage fails, the later ones do not run.
+
+| Stage | What it does |
+|---|---|
+| `unpack` | Extracts the code |
+| `install` | Installs `pytest` and the packages in `requirements.txt` through the proxy |
+| `test` | Runs `pytest` |
+
+All three stages have the same protections as the sandbox pod. The exit codes are saved in `report.json`, and the job and code are deleted from the cluster afterwards.
+
+Results for the three samples on 2026-12-31:
+
+| Sample | `unpack` | `install` | `test` |
+|---|---|---|---|
+| `samples/clean`: tests pass | 0 | 0 | 0 |
+| `samples/failing`: a test fails | 0 | 0 | 1 |
+| `samples/broken`: a package does not exist | 0 | 1 | did not run |
+
+A project can be up to about 1 MB when compressed.
+
+To check that nothing was left behind:
+
+```
+kubectl get jobs,configmaps -n sandbox
+```
+
+After these three runs there were no jobs, and only two ConfigMaps: `proxy-cert`, which holds the proxy's public certificate, and `kube-root-ca.crt`, which Kubernetes adds to every namespace.
+
 ## Problems solved
 
 [ERRORS.md](ERRORS.md) records each problem, its cause and its fix. Two examples:
@@ -146,5 +180,5 @@ On 2026-12-31 this installed `requests` through the proxy, and a request to `exa
 
 ## Next
 
-- Add a time limit to the main sandbox pod
-- Build the code checker that runs submitted code in the sandbox
+- Add the proxy's events to `report.json`, labelled by stage
+- Test that the time limit stops an endless loop

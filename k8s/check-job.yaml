@@ -1,0 +1,83 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: check
+  namespace: sandbox
+spec:
+  backoffLimit: 0                 # never retry
+  ttlSecondsAfterFinished: 600    # delete after 10 minutes, as a backup
+  template:
+    metadata:
+      labels:
+        app: sandbox
+    spec:
+      runtimeClassName: gvisor
+      restartPolicy: Never
+      activeDeadlineSeconds: 300
+      automountServiceAccountToken: false
+      initContainers:
+        - name: unpack
+          image: python:3.13-slim
+          command: ["sh", "-c", "mkdir -p /work/src && tar -xzf /repo/repo.tar.gz -C /work/src"]
+          securityContext: &locked
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources: &limits
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: repo, mountPath: /repo, readOnly: true}
+        - name: install
+          image: python:3.13-slim
+          workingDir: /work/src
+          command: ["sh", "-c"]
+          args:
+            - |
+              sleep 3
+              set -- pytest
+              if [ -f requirements.txt ]; then set -- "$@" -r requirements.txt; fi
+              pip install --no-cache-dir --disable-pip-version-check --progress-bar off --target /work/lib "$@"
+          env: &env
+            - {name: HOME, value: /tmp}
+            - {name: PYTHONPATH, value: /work/lib}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            - {name: HTTP_PROXY, value: "http://10.96.80.80:8080"}
+            - {name: HTTPS_PROXY, value: "http://10.96.80.80:8080"}
+            - {name: PIP_CERT, value: /certs/mitmproxy-ca-cert.pem}
+            - {name: SSL_CERT_FILE, value: /certs/mitmproxy-ca-cert.pem}
+            - {name: REQUESTS_CA_BUNDLE, value: /certs/mitmproxy-ca-cert.pem}
+          securityContext: *locked
+          resources: *limits
+          volumeMounts: &mounts
+            - {name: work, mountPath: /work}
+            - {name: tmp, mountPath: /tmp}
+            - {name: certs, mountPath: /certs, readOnly: true}
+      containers:
+        - name: test
+          image: python:3.13-slim
+          workingDir: /work/src
+          command: ["python", "-m", "pytest", "-p", "no:cacheprovider"]
+          env: *env
+          securityContext: *locked
+          resources: *limits
+          volumeMounts: *mounts
+      volumes:
+        - name: work
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: certs
+          configMap:
+            name: proxy-cert
+        - name: repo
+          configMap:
+            name: check
