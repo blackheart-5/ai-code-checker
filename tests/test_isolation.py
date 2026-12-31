@@ -53,4 +53,6 @@ def test_proxy_pypi(sandbox):
 
 def test_proxy_example(sandbox):
     assert sandbox["proxy"]["example.com"] == 403
-    
+
+def test_proxy_drops_traffic_that_is_not_http(sandbox):
+    assert "SSH" not in sandbox["not_http"]

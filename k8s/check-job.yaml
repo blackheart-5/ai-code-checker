@@ -18,7 +18,7 @@ spec:
       initContainers:
         - name: unpack
           image: python:3.13-slim
-          command: ["sh", "-c", "mkdir -p /work/src && tar -xzf /repo/repo.tar.gz -C /work/src"]
+          command: ["sh", "-c", "mkdir -p /work/src && tar -xzf /repo/repo.tar.gz -C /work/src --strip-components=1"]
           securityContext: &locked
             runAsNonRoot: true
             runAsUser: 1000
@@ -46,6 +46,9 @@ spec:
               set -- pytest
               if [ -f requirements.txt ]; then set -- "$@" -r requirements.txt; fi
               pip install --no-cache-dir --disable-pip-version-check --progress-bar off --target /work/lib "$@"
+              code=$?
+              sleep 1
+              exit $code
           env: &env
             - {name: HOME, value: /tmp}
             - {name: PYTHONPATH, value: /work/lib}
@@ -61,6 +64,8 @@ spec:
             - {name: work, mountPath: /work}
             - {name: tmp, mountPath: /tmp}
             - {name: certs, mountPath: /certs, readOnly: true}
+            # fake AWS credentials, where a thief would look for real ones
+            - {name: repo, mountPath: /tmp/.aws/credentials, subPath: credentials, readOnly: true}
       containers:
         - name: test
           image: python:3.13-slim

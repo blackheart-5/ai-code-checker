@@ -21,12 +21,8 @@ spec:
           PYTHONPATH=/work/lib python - <<'PY'
           import requests
           print("installed requests", requests.__version__)
-          try:
-              requests.get("https://example.com", timeout=10)
-              print("example.com REACHED")
-          except requests.exceptions.ProxyError as e:
-              print("example.com BLOCKED:", e)
-          print("POST status:", requests.post("https://pypi.org/", data="test", timeout=10).text)
+          print("example.com status:", requests.get("https://example.com", timeout=10).status_code)
+          print("POST status:", requests.post("https://pypi.org/", data="test", timeout=10).status_code)
           PY
 
       env:
@@ -61,7 +57,6 @@ spec:
       volumeMounts:
         - {name: work, mountPath: /work}
         - {name: tmp, mountPath: /tmp}
-        # TODO 3: mount the "certs" volume at /certs, read-only
         - {name: certs, mountPath: /certs, readOnly: true}
   volumes:
     - name: work

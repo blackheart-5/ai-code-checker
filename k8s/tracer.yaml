@@ -1,0 +1,60 @@
+# Reads gVisor's activity log on each node. It has its own namespace because it
+# needs a folder from the node, which the sandbox namespace doesn't allow.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitor
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all
+  namespace: monitor
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: tracer
+  namespace: monitor
+spec:
+  selector:
+    matchLabels:
+      app: tracer
+  template:
+    metadata:
+      labels:
+        app: tracer
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: tracer
+          image: python:3.13-slim
+          # waits here; the runner starts read_trace.py when it needs it
+          command: ["sleep", "infinity"]
+          securityContext:
+            # root is needed to read and tidy the node's log folder
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          volumeMounts:
+            - {name: script, mountPath: /app, readOnly: true}
+            - {name: logs, mountPath: /var/log/runsc}
+      volumes:
+        - name: script
+          configMap:
+            name: tracer-script
+        - name: logs
+          hostPath:
+            path: /var/log/runsc
+            type: DirectoryOrCreate

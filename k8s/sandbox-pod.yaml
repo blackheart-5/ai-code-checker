@@ -17,7 +17,7 @@ spec:
       command: ["python", "-c"]
       args: #the pod report its protections and this args also cover dmesg check
         - |
-          import json, os, socket, subprocess, time
+          import json, os, socket, ssl, time
           time.sleep(3)
 
           def connects(host):
@@ -33,13 +33,19 @@ spec:
                   return True
               except OSError:
                   return False
-          def via_proxy(host):
+          def via_proxy(host, send=b"GET / HTTP/1.0\r\n\r\n", tls=True):
+              """Send something through the proxy and return the start of the answer."""
               try:
-                  with socket.create_connection(("10.96.80.80", 8080), timeout=10) as s:
-                      s.sendall(f"CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n".encode())
-                      return int(s.recv(1024).split()[1])
-              except OSError as e:
-                  return str(e)
+                  s = socket.create_connection(("10.96.80.80", 8080), timeout=10)
+                  s.sendall(f"CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n".encode())
+                  s.recv(1024)
+                  if tls:
+                      s = ssl._create_unverified_context().wrap_socket(s, server_hostname=host)
+                  s.sendall(send.replace(b"\r\n\r\n", f"\r\nHost: {host}\r\n\r\n".encode()))
+                  answer = s.recv(1024)
+                  return int(answer.split()[1]) if answer.startswith(b"HTTP/") else answer.decode("latin-1")
+              except OSError:
+                  return ""
 
           print(json.dumps({
               "uid": os.getuid(),
@@ -48,6 +54,8 @@ spec:
               "has_token": os.path.exists("/var/run/secrets/kubernetes.io/serviceaccount"),
               "network": {h: connects(h) for h in ("pypi.org", "1.1.1.1")},
               "proxy": {h: via_proxy(h) for h in ("pypi.org", "example.com")},
+              # github.com answers a plain SSH greeting on port 443 of ssh.github.com
+              "not_http": via_proxy("ssh.github.com", b"SSH-2.0-test\r\n", tls=False),
               "gvisor": "gvisor" in os.uname().release,
           }))
       securityContext:

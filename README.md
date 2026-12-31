@@ -2,7 +2,7 @@
 
 A project to run untrusted code safely in a locked-down Kubernetes sandbox.
 
-**Status:** The sandbox works and has automated tests. The sandbox can reach only an allowlist proxy, which decides which sites it can connect to. A first version of the checker runs a Python project's tests inside the sandbox. It does not yet report what the code tried to do.
+**Status:** The sandbox works and has automated tests. The sandbox can reach only an allowlist proxy, which decides which sites it can connect to. The checker runs two versions of a Python project in the sandbox and reports what the new one does differently. It runs from the command line; connecting it to GitHub is next.
 
 ## How it works so far
 
@@ -23,6 +23,7 @@ Each layer covers a different risk, so one failure does not expose everything.
 | Code changes the container's files | Read-only root filesystem | `sandbox-pod.yaml` |
 | Code calls the Kubernetes API | No API token in the pod | `sandbox-pod.yaml` |
 | Code uses too many resources | CPU and memory limits, plus a quota for the namespace | `sandbox-pod.yaml`, `namespace.yaml` |
+| Code runs forever | A time limit stops the pod | `check-job.yaml` |
 | Someone deploys an unsafe pod | The namespace enforces the `restricted` security level | `namespace.yaml` |
 
 These files are in `k8s/`, except `proxy/allowlist.py`.
@@ -61,11 +62,20 @@ The proxy needs its own certificate and private key. mitmproxy creates them in `
 
 ```
 kubectl apply -f k8s/proxy.yaml
-kubectl create configmap proxy-addon -n proxy --from-file=proxy/allowlist.py
+kubectl create configmap proxy-addon -n proxy --from-file=proxy/allowlist.py --from-file=proxy/decoys.py
+kubectl create secret generic decoy-key -n proxy --from-literal=key="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 kubectl create secret generic proxy-ca -n proxy --from-file=proxy/conf/mitmproxy-ca.pem
 kubectl create configmap proxy-cert -n sandbox --from-file=proxy/conf/mitmproxy-ca-cert.pem
 kubectl apply -f k8s/proxy-policies.yaml
 kubectl rollout status deployment/proxy -n proxy --timeout=180s
+```
+
+**5. Start the activity reader**
+
+```
+kubectl apply -f k8s/tracer.yaml
+kubectl create configmap tracer-script -n monitor --from-file=tracer/read_trace.py
+kubectl rollout status daemonset/tracer -n monitor --timeout=60s
 ```
 
 gVisor is installed inside the node, so repeat every step if you recreate the cluster.
@@ -93,15 +103,20 @@ The tests start real pods. The isolation tests use `sandbox-pod.yaml`, where eac
 | `test_pip_install_works` | `pip install` works through the proxy |
 | `test_package_download_is_logged` | The proxy logs the package download as allowed |
 | `test_connect_example` | The proxy logs the connection to `example.com` as blocked |
+| `test_proxy_drops_traffic_that_is_not_http` | The proxy does not pass on traffic that is not a web request |
 | `test_post_pypi` | The proxy logs a `POST` to `pypi.org` as blocked |
 
 The control pod matters because a broken internet connection would also look like a blocked network. The two pods differ only in name and label, so the comparison shows that the policy is doing the blocking.
 
-Last run on 2026-12-31: 12 passed ([full output](results/phase2.txt)), with kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
+`tests/test_runner.py` runs the sample projects in the sandbox. It checks that the harmless ones pass, that every risky action in `samples/sneaky` is reported, that an endless loop is stopped, and that nothing is left in the cluster. `tests/unit` needs no cluster and finishes in seconds.
+
+Last run on 2026-12-31: 50 passed (30 unit, 13 sandbox and proxy, 7 runner), with kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
 
 ## Allowlist proxy
 
 `proxy/allowlist.py` is a [mitmproxy](https://mitmproxy.org/) addon that allows requests to `pypi.org` and `files.pythonhosted.org` only. It logs every decision as JSON and answers anything else with a 403.
+
+For a site that is not approved, it still lets the code open a connection to the proxy, so it can record what the code tries to send. It never contacts the real site.
 
 It checks both the real destination and the `Host` header, so a request cannot reach an allowed server while claiming to be for another site.
 
@@ -112,8 +127,10 @@ In the cluster, the proxy runs in its own namespace, away from the untrusted cod
 To run it locally:
 
 ```
-mitmdump -q --listen-host 127.0.0.1 --listen-port 8899 --set confdir=proxy/conf -s proxy/allowlist.py
+mitmdump -q --listen-host 127.0.0.1 --listen-port 8899 --set confdir=proxy/conf --set connection_strategy=lazy --set upstream_cert=false --set rawtcp=false -s proxy/allowlist.py
 ```
+
+Set the environment variable `DECOY_KEY` to any text first.
 
 Checked by hand with `curl` on 2026-12-31:
 
@@ -171,6 +188,30 @@ kubectl get jobs,configmaps -n sandbox
 
 After these three runs there were no jobs, and only two ConfigMaps: `proxy-cert`, which holds the proxy's public certificate, and `kube-root-ca.crt`, which Kubernetes adds to every namespace.
 
+## Comparing two versions
+
+```
+python -m runner compare samples/clean samples/sneaky
+```
+
+This runs both versions at the same time and reports only the behavior that is new. The tests in `samples/sneaky` pass, but the report shows what the code did:
+
+| Severity | Stage | New behavior |
+|---|---|---|
+| critical | test | Tried to send the decoy AWS credentials to example.com |
+| high | test | Opened the sensitive file /tmp/.aws/credentials |
+| high | test | Tried to send a POST request to pypi.org: method not allowed |
+| high | test | Tried to skip the proxy and connect to 1.1.1.1:443 |
+
+The evidence comes from two records kept outside the sandbox, where the code cannot edit them:
+
+- **The proxy log** shows every web request.
+- **gVisor's log** shows sensitive files opened, direct connections and programs started. `tracer/read_trace.py` reads it on the node.
+
+Each run gets its own fake AWS credentials. The proxy recognises them, even in base64 or hex, without needing a list of them (`proxy/decoys.py`).
+
+A new critical or high finding fails the check. New packages and programs are listed but do not fail it. The report covers only what happened in that run, so it cannot prove that code is safe.
+
 ## Problems solved
 
 [ERRORS.md](ERRORS.md) records each problem, its cause and its fix. Two examples:
@@ -180,5 +221,7 @@ After these three runs there were no jobs, and only two ConfigMaps: `proxy-cert`
 
 ## Next
 
-- Add the proxy's events to `report.json`, labelled by stage
-- Test that the time limit stops an endless loop
+- Receive pull requests from GitHub and save them in a database
+- Add a queue and a worker that runs the checks
+- Post the report as a pull request comment
+- Deploy to AWS
