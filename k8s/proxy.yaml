@@ -60,6 +60,10 @@ spec:
               mountPath: /conf
             - name: tmp
               mountPath: /tmp
+            - name: ca
+              mountPath: /conf/mitmproxy-ca.pem
+              subPath: mitmproxy-ca.pem
+              readOnly: true
       volumes:
         - name: addons
           configMap:
@@ -68,6 +72,9 @@ spec:
           emptyDir: {}
         - name: tmp
           emptyDir: {}
+        - name: ca
+          secret:
+            secretName: proxy-ca
 ---
 apiVersion: v1
 kind: Service

@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pip-test
+  namespace: sandbox
+  labels:
+    app: sandbox
+spec:
+  runtimeClassName: gvisor
+  restartPolicy: Never
+  activeDeadlineSeconds: 300      # stop the pod after 5 minutes
+  automountServiceAccountToken: false
+  containers:
+    - name: runner
+      image: python:3.13-slim
+      command: ["sh", "-c"]
+      args:
+        - |
+          sleep 3
+          pip install --no-cache-dir --target /work/lib requests || exit 1
+          PYTHONPATH=/work/lib python - <<'PY'
+          import requests
+          print("installed requests", requests.__version__)
+          try:
+              requests.get("https://example.com", timeout=10)
+              print("example.com REACHED")
+          except requests.exceptions.ProxyError as e:
+              print("example.com BLOCKED:", e)
+          PY
+      env:
+        - {name: HOME, value: /tmp}
+        - {name: HTTP_PROXY, value: "http://10.96.80.80:8080"}
+        - {name: HTTPS_PROXY, value: "http://10.96.80.80:8080"}
+        # set PIP_CERT, SSL_CERT_FILE and REQUESTS_CA_BUNDLE
+        #         to /certs/mitmproxy-ca-cert.pem
+        - {name: PIP_CERT, value: "/certs/mitmproxy-ca-cert.pem"}
+        - {name: SSL_CERT_FILE, value: "/certs/mitmproxy-ca-cert.pem"}
+        - {name: REQUESTS_CA_BUNDLE, value: "/certs/mitmproxy-ca-cert.pem"}
+
+      # copy the securityContext from sandbox-pod.yaml
+      securityContext:
+        # run as non-root user 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        # block privilege escalation
+        allowPrivilegeEscalation: false
+        # make the root filesystem read-only
+        readOnlyRootFilesystem: true
+        #drop all Linux capabilities
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault
+      resources:
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      volumeMounts:
+        - {name: work, mountPath: /work}
+        - {name: tmp, mountPath: /tmp}
+        # TODO 3: mount the "certs" volume at /certs, read-only
+        - {name: certs, mountPath: /certs, readOnly: true}
+  volumes:
+    - name: work
+      emptyDir: {}
+    - name: tmp
+      emptyDir: {}
+    - name: certs
+      configMap:
+        name: proxy-cert

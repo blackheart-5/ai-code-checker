@@ -51,9 +51,13 @@ kubectl apply -f k8s/runtimeclass.yaml -f k8s/deny-all.yaml
 
 **4. Start the proxy**
 
+The proxy needs its own certificate and private key. mitmproxy creates them in `proxy/conf/` the first time you run the local command in [Allowlist proxy](#allowlist-proxy). You can stop it straight away.
+
 ```
 kubectl apply -f k8s/proxy.yaml
 kubectl create configmap proxy-addon -n proxy --from-file=proxy/allowlist.py
+kubectl create secret generic proxy-ca -n proxy --from-file=proxy/conf/mitmproxy-ca.pem
+kubectl create configmap proxy-cert -n sandbox --from-file=proxy/conf/mitmproxy-ca-cert.pem
 kubectl apply -f k8s/proxy-policies.yaml
 kubectl rollout status deployment/proxy -n proxy --timeout=180s
 ```
@@ -110,6 +114,17 @@ Checked by hand with `curl` on 2026-12-31:
 
 `proxy/conf/` holds the proxy's private key, so it is not committed.
 
+### Installing packages from inside the sandbox
+
+The proxy decrypts HTTPS so it can check each request, and presents its own certificate. The sandbox gets only the public certificate, so `pip` can trust the proxy. The private key stays with the proxy.
+
+```
+kubectl apply -f k8s/pip-test.yaml
+kubectl logs -f pip-test -n sandbox
+```
+
+On 2026-12-31 this installed `requests` through the proxy, and a request to `example.com` was blocked with a 403.
+
 ## Problems solved
 
 [ERRORS.md](ERRORS.md) records each problem, its cause and its fix. Two examples:
@@ -119,6 +134,6 @@ Checked by hand with `curl` on 2026-12-31:
 
 ## Next
 
-- Make the sandbox trust the proxy's certificate, so `pip install` works through the proxy and not just the connection
-- Add a time limit to the sandbox pod
+- Add an automated test for installing packages through the proxy
+- Add a time limit to the main sandbox pod
 - Build the code checker that runs submitted code in the sandbox
