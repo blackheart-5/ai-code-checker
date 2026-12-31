@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="t d">
   <title id="t">How the sandbox handles network requests</title>
-  <desc id="d">Untrusted code runs inside gVisor in a sandbox pod. A GET request to PyPI goes through the proxy and is allowed. A request to example.com and a POST to PyPI are blocked by the proxy. A direct connection is stopped by the network policy.</desc>
+  <desc id="d">Untrusted code runs inside gVisor in a sandbox pod. A GET request to PyPI goes through the proxy and is allowed. A request to example.com and a POST to PyPI are blocked by the proxy. A direct connection is stopped by the network policy. Below, a pull request goes from GitHub to the API, the queue and the worker, which runs the check and writes a comment.</desc>
   <!-- One 16 second loop with four scenes of 4 seconds (25% each). -->
   <style>
     text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; font-size: 16px; }
@@ -23,6 +23,7 @@
     @media (prefers-reduced-motion: no-preference) {
       .still { opacity: 0; }
       .a, .log { animation: 16s linear infinite both; }
+      #p { animation: p 8s linear infinite both; }
       #c1 { animation-name: c1; } #c2 { animation-name: c2; } #c3 { animation-name: c3; } #c4 { animation-name: c4; }
       #d1 { animation-name: d1; } #d2 { animation-name: d2; } #d3 { animation-name: d3; } #d4 { animation-name: d4; }
       #f1 { animation-name: f1; } #f2 { animation-name: f2; } #f3 { animation-name: f3; } #f4 { animation-name: f4; }
@@ -63,6 +64,14 @@
       98%, 100% { opacity: 0; transform: translate(180px, 268px) }
     }
 
+    /* a pull request, passing behind the boxes */
+    @keyframes p {
+      0% { opacity: 1; transform: translate(110px, 556px) }
+      60%, 70% { opacity: 1; transform: translate(666px, 556px) }
+      92% { opacity: 1; transform: translate(850px, 556px) }
+      93%, 100% { opacity: 0; transform: translate(850px, 556px) }
+    }
+
     /* results */
     @keyframes f1 { 0%, 15% { opacity: 0 } 16%, 23% { opacity: 1 } 24%, 100% { opacity: 0 } }
     @keyframes f2 { 0%, 32% { opacity: 0 } 33%, 48% { opacity: 1 } 49%, 100% { opacity: 0 } }
@@ -75,7 +84,7 @@
     @keyframes l3 { 0%, 58% { opacity: 0 } 59%, 98% { opacity: 1 } 99.5%, 100% { opacity: 0 } }
   </style>
 
-  <rect width="960" height="490" rx="14" fill="#0d1117"/>
+  <rect width="960" height="640" rx="14" fill="#0d1117"/>
 
   <!-- captions -->
   <text class="cap still" x="480" y="48">Untrusted code can reach only the proxy</text>
@@ -126,11 +135,26 @@
   <g class="log" id="l2"><text class="mono" xml:space="preserve" x="46" y="420">CONNECT  example.com</text><text class="mono no" x="480" y="420">blocked</text></g>
   <g class="log" id="l3"><text class="mono" xml:space="preserve" x="46" y="446">POST     pypi.org</text><text class="mono no" x="480" y="446">blocked</text></g>
 
-  <!-- report: the PR comment is the next part -->
+  <!-- report -->
   <rect class="outer" x="650" y="340" width="280" height="125" rx="10"/>
   <text class="name" x="666" y="366">report.json</text>
   <text x="666" y="396">Stages: unpack, install, test</text>
   <text x="666" y="417">New behavior, old vs new version</text>
-  <rect class="dash" x="666" y="427" width="248" height="28" rx="6"/>
-  <text class="small mid" x="790" y="446">GitHub comment: planned</text>
+  <text class="small" x="666" y="444">Posted on the pull request</text>
+
+  <!-- the journey of a pull request -->
+  <text class="name" x="30" y="506">How a pull request gets here</text>
+  <path class="line" d="M110 556 H850"/>
+  <circle class="a ok" id="p" r="9"/>
+  <rect class="box" x="30" y="524" width="160" height="64" rx="8"/>
+  <text class="mid" x="110" y="552">GitHub</text><text class="small mid" x="110" y="573">pull request</text>
+  <rect class="box" x="215" y="524" width="160" height="64" rx="8"/>
+  <text class="mid" x="295" y="552">API</text><text class="small mid" x="295" y="573">checks and saves</text>
+  <rect class="box" x="400" y="524" width="160" height="64" rx="8"/>
+  <text class="mid" x="480" y="552">Queue</text><text class="small mid" x="480" y="573">holds the work</text>
+  <rect class="box" x="585" y="524" width="160" height="64" rx="8"/>
+  <text class="mid" x="665" y="552">Worker</text><text class="small mid" x="665" y="573">uses the sandbox</text>
+  <rect class="box" x="770" y="524" width="160" height="64" rx="8"/>
+  <text class="mid" x="850" y="552">Comment</text><text class="small mid" x="850" y="573">what is new</text>
+  <text class="small mid" x="480" y="617">Tested with a local stand-in for GitHub</text>
 </svg>

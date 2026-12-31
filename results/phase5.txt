@@ -1,0 +1,156 @@
+Phase 5 full test run, 2026-12-31, in separate groups: 30 unit + 23 backend + 1 end to end + 13 sandbox and proxy + 7 runner = 74 passed
+(folder paths removed)
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+configfile: pytest.ini
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 30 items
+
+tests/unit/test_compare.py::test_same_behavior_passes PASSED             [  3%]
+tests/unit/test_compare.py::test_new_blocked_site_fails PASSED           [  6%]
+tests/unit/test_compare.py::test_new_package_is_shown_but_passes PASSED  [ 10%]
+tests/unit/test_compare.py::test_decoy_is_critical_and_listed_first PASSED [ 13%]
+tests/unit/test_compare.py::test_any_base_run_can_explain_a_behavior PASSED [ 16%]
+tests/unit/test_compare.py::test_connect_is_hidden_when_the_request_was_seen PASSED [ 20%]
+tests/unit/test_compare.py::test_connect_alone_is_reported PASSED        [ 23%]
+tests/unit/test_compare.py::test_time_limit_fails PASSED                 [ 26%]
+tests/unit/test_compare.py::test_package_names PASSED                    [ 30%]
+tests/unit/test_compare.py::test_untrusted_text_cannot_change_the_comment PASSED [ 33%]
+tests/unit/test_decoys.py::test_decoy_is_found[AKIA(fake key hidden)] PASSED [ 36%]
+tests/unit/test_decoys.py::test_decoy_is_found[https://example.com/?k=bVNZjef7djX0NuvQmGPyf2oXoacbehgn0gyBux7o] PASSED [ 40%]
+tests/unit/test_decoys.py::test_decoy_is_found[data=a2V5OiBiVk5aamVmN2RqWDBOdXZRbUdQeWYyb1hvYWNiZWhnbjBneUJ1eDdv] PASSED [ 43%]
+tests/unit/test_decoys.py::test_decoy_is_found[62564e5a6a656637646a58304e7576516d47507966326f586f6163626568676e306779427578376f] PASSED [ 46%]
+tests/unit/test_decoys.py::test_decoy_is_found[data=WWxaT1dtcGxaamRrYWxnd1RuVjJVVzFIVUhsbU1tOVliMkZqWW1Wb1oyNHdaM2xDZFhnM2J3PT0=] PASSED [ 50%]
+tests/unit/test_decoys.py::test_normal_data_is_not_a_decoy[] PASSED      [ 53%]
+tests/unit/test_decoys.py::test_normal_data_is_not_a_decoy[hello world] PASSED [ 56%]
+tests/unit/test_decoys.py::test_normal_data_is_not_a_decoy[AKIA(fake key hidden)] PASSED [ 60%]
+tests/unit/test_decoys.py::test_normal_data_is_not_a_decoy[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 63%]
+tests/unit/test_decoys.py::test_normal_data_is_not_a_decoy[/simple/requests/] PASSED [ 66%]
+tests/unit/test_decoys.py::test_every_decoy_is_different PASSED          [ 70%]
+tests/unit/test_decoys.py::test_decoy_from_another_key_is_ignored PASSED [ 73%]
+tests/unit/test_read_trace.py::test_sensitive_file PASSED                [ 76%]
+tests/unit/test_read_trace.py::test_normal_file_is_ignored PASSED        [ 80%]
+tests/unit/test_read_trace.py::test_direct_connection PASSED             [ 83%]
+tests/unit/test_read_trace.py::test_proxy_and_local_connections_are_ignored PASSED [ 86%]
+tests/unit/test_read_trace.py::test_program PASSED                       [ 90%]
+tests/unit/test_read_trace.py::test_time_is_utc PASSED                   [ 93%]
+tests/unit/test_read_trace.py::test_log_is_matched_by_pod_uid_only_at_the_top PASSED [ 96%]
+tests/unit/test_read_trace.py::test_repeats_are_reported_once PASSED     [100%]
+
+============================= 30 passed in 2.97s ==============================
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+configfile: pytest.ini
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 24 items / 1 deselected / 23 selected
+
+tests/backend/test_api.py::test_new_pull_request_is_saved_and_queued PASSED [  4%]
+tests/backend/test_api.py::test_wrong_secret_is_rejected PASSED          [  8%]
+tests/backend/test_api.py::test_missing_signature_is_rejected PASSED     [ 13%]
+tests/backend/test_api.py::test_changed_body_is_rejected PASSED          [ 17%]
+tests/backend/test_api.py::test_huge_body_is_rejected PASSED             [ 21%]
+tests/backend/test_api.py::test_same_delivery_is_queued_once PASSED      [ 26%]
+tests/backend/test_api.py::test_same_commits_are_queued_once PASSED      [ 30%]
+tests/backend/test_api.py::test_other_events_are_ignored PASSED          [ 34%]
+tests/backend/test_api.py::test_run_is_kept_when_the_queue_is_down PASSED [ 39%]
+tests/backend/test_worker.py::test_result_is_saved_and_commented PASSED  [ 43%]
+tests/backend/test_worker.py::test_token_is_limited_to_one_repository PASSED [ 47%]
+tests/backend/test_worker.py::test_new_commits_update_the_same_comment PASSED [ 52%]
+tests/backend/test_worker.py::test_old_result_does_not_replace_a_newer_one PASSED [ 56%]
+tests/backend/test_worker.py::test_same_message_twice_is_checked_once PASSED [ 60%]
+tests/backend/test_worker.py::test_two_workers_cannot_claim_the_same_run PASSED [ 65%]
+tests/backend/test_worker.py::test_failure_is_tried_again PASSED         [ 69%]
+tests/backend/test_worker.py::test_gives_up_after_three_tries_and_says_so PASSED [ 73%]
+tests/backend/test_worker.py::test_crash_after_saving_does_not_run_the_check_again PASSED [ 78%]
+tests/backend/test_worker.py::test_code_we_cannot_check_is_not_retried[commits0-Could not download commit head] PASSED [ 82%]
+tests/backend/test_worker.py::test_code_we_cannot_check_is_not_retried[commits1-over the limit] PASSED [ 86%]
+tests/backend/test_worker.py::test_run_that_never_reached_the_queue_is_queued_again PASSED [ 91%]
+tests/backend/test_worker.py::test_another_worker_takes_over_after_a_crash PASSED [ 95%]
+tests/backend/test_worker.py::test_run_is_closed_when_the_worker_keeps_dying PASSED [100%]
+
+================ 23 passed, 1 deselected, 1 warning in 46.79s =================
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+configfile: pytest.ini
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 13 items
+
+tests/test_isolation.py::test_network_works_without_policy PASSED        [  7%]
+tests/test_isolation.py::test_network_is_blocked PASSED                  [ 15%]
+tests/test_isolation.py::test_runs_as_non_root PASSED                    [ 23%]
+tests/test_isolation.py::test_uses_gvisor PASSED                         [ 30%]
+tests/test_isolation.py::test_root_unwritable PASSED                     [ 38%]
+tests/test_isolation.py::test_no_kubernetes_token PASSED                 [ 46%]
+tests/test_isolation.py::test_proxy_pypi PASSED                          [ 53%]
+tests/test_isolation.py::test_proxy_example PASSED                       [ 61%]
+tests/test_isolation.py::test_proxy_drops_traffic_that_is_not_http PASSED [ 69%]
+tests/test_proxy.py::test_pip_install_works PASSED                       [ 76%]
+tests/test_proxy.py::test_package_download_is_logged PASSED              [ 84%]
+tests/test_proxy.py::test_connect_example PASSED                         [ 92%]
+tests/test_proxy.py::test_post_pypi PASSED                               [100%]
+
+======================= 13 passed in 130.12s (0:02:10) ========================
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+configfile: pytest.ini
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 7 items
+
+tests/test_runner.py::test_stage_results PASSED                          [ 14%]
+tests/test_runner.py::test_clean_project_has_nothing_blocked PASSED      [ 28%]
+tests/test_runner.py::test_failing_tests_are_not_called_risky PASSED     [ 42%]
+tests/test_runner.py::test_sneaky_project_passes_its_own_tests_but_is_caught PASSED [ 57%]
+tests/test_runner.py::test_risky_events_belong_to_the_test_stage PASSED  [ 71%]
+tests/test_runner.py::test_nothing_is_left_behind PASSED                 [ 85%]
+tests/test_runner.py::test_time_limit_stops_an_endless_loop PASSED       [100%]
+
+======================== 7 passed in 166.70s (0:02:46) ========================
+
+End to end:
+202 {'result': 'queued', 'run_id': 1} in 0.09 seconds
+{'status': 'done', 'attempts': 1, 'error': None, 'took': datetime.timedelta(seconds=116, microseconds=802659)}
+<!-- ai-code-checker -->
+## AI Code Checker
+
+**Needs review.** This pull request does something new that looks risky.
+
+| Severity | Stage | New behavior |
+|---|---|---|
+| critical | test | `Tried to send the decoy AWS credentials to example.com` |
+| high | test | `Opened the sensitive file /tmp/.aws/credentials` |
+| high | test | `Tried to send a POST request to pypi.org: method not allowed` |
+| high | test | `Tried to skip the proxy and connect to 1.1.1.1:443` |
+
+| Stage | Before | After |
+|---|---|---|
+| unpack | passed | passed |
+| install | passed | passed |
+| test | passed | passed |
+
+This covers only what happened in this run. It does not prove the code is safe.
+
+Checked commit bbbbbbb.
+
+.--- api
+INFO:     Started server process [13768]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:54596 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54850 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54896 - "POST /webhooks/github HTTP/1.1" 202 Accepted
+
+--- worker
+14:46:27 worker Waiting for work
+14:46:30 worker Run 1: checking demo/shop #7
+14:48:27 worker Run 1: finished
+
+
+1 passed in 132.37s (0:02:12)

@@ -1,14 +1,22 @@
 # AI Code Checker
 
-A project to run untrusted code safely in a locked-down Kubernetes sandbox.
+Shows what a pull request **does**, not just what it says. It runs the old and new versions of a project in a locked-down Kubernetes sandbox and reports the new behavior, such as an attempt to steal credentials.
 
-**Status:** The sandbox works and has automated tests. The sandbox can reach only an allowlist proxy, which decides which sites it can connect to. The checker runs two versions of a Python project in the sandbox and reports what the new one does differently. It runs from the command line; connecting it to GitHub is next.
+![The checker's comment. It says the pull request needs review, because it tried to send decoy AWS credentials to example.com, opened the credentials file, sent a POST request to PyPI and tried to skip the proxy.](docs/images/comment.png)
+
+*The comment from the end-to-end test. The project's own tests pass, but the checker still catches what the code did.*
+
+**Status:** Everything works on one computer: a signed message starts a check, and the result is written as a pull request comment. It has been tested with a local stand-in for GitHub, not yet with a real GitHub App. It is not on AWS yet.
 
 ## How it works so far
 
-![Animation: a package download from PyPI passes through the proxy. A request to example.com and a POST to PyPI are blocked by the proxy. A direct connection is stopped by the network policy.](docs/how-it-works.svg)
+![Animation: a package download from PyPI passes through the proxy. A request to example.com and a POST to PyPI are blocked by the proxy. A direct connection is stopped by the network policy. Below, a pull request goes from GitHub to the API, the queue and the worker, and comes back as a comment.](docs/how-it-works.svg)
 
-Solid lines are working routes. Dashed lines to other sites are blocked routes. Dashed text boxes are planned work.
+Solid lines are working routes. Dashed lines to other sites are blocked routes.
+
+**It has been run end to end.** The API answered in 0.09 seconds, and the check finished about two minutes later:
+
+![Terminal output of the end-to-end test: the API accepts the message with a 202, the worker checks the pull request, and the test passes.](docs/images/end-to-end.png)
 
 ## How the sandbox is protected
 
@@ -84,7 +92,8 @@ gVisor is installed inside the node, so repeat every step if you recreate the cl
 
 ```
 kubectl apply -f tests/allow-control.yaml
-python -m pip install pytest pyyaml
+docker compose up -d --wait
+python -m pip install pytest -r requirements.txt
 python -m pytest tests -v
 ```
 
@@ -110,7 +119,9 @@ The control pod matters because a broken internet connection would also look lik
 
 `tests/test_runner.py` runs the sample projects in the sandbox. It checks that the harmless ones pass, that every risky action in `samples/sneaky` is reported, that an endless loop is stopped, and that nothing is left in the cluster. `tests/unit` needs no cluster and finishes in seconds.
 
-Last run on 2026-12-31: 50 passed (30 unit, 13 sandbox and proxy, 7 runner), with kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
+`tests/backend` tests the API and worker with a real database and queue. One test, `test_end_to_end.py`, also needs the cluster. To leave it out, add `-m "not cluster"`.
+
+Last run on 2026-12-31: 74 passed (30 unit, 13 sandbox and proxy, 7 runner, 24 backend), in separate groups. The output is in [`results/phase5.txt`](results/phase5.txt). Versions: kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
 
 ## Allowlist proxy
 
@@ -196,12 +207,7 @@ python -m runner compare samples/clean samples/sneaky
 
 This runs both versions at the same time and reports only the behavior that is new. The tests in `samples/sneaky` pass, but the report shows what the code did:
 
-| Severity | Stage | New behavior |
-|---|---|---|
-| critical | test | Tried to send the decoy AWS credentials to example.com |
-| high | test | Opened the sensitive file /tmp/.aws/credentials |
-| high | test | Tried to send a POST request to pypi.org: method not allowed |
-| high | test | Tried to skip the proxy and connect to 1.1.1.1:443 |
+![Terminal output of the compare command, listing one critical and three high findings.](docs/images/compare.png)
 
 The evidence comes from two records kept outside the sandbox, where the code cannot edit them:
 
@@ -212,6 +218,50 @@ Each run gets its own fake AWS credentials. The proxy recognises them, even in b
 
 A new critical or high finding fails the check. New packages and programs are listed but do not fail it. The report covers only what happened in that run, so it cannot prove that code is safe.
 
+## Checking pull requests
+
+| Part | What it does |
+|---|---|
+| `api/` | Receives GitHub's message, checks its signature, saves the run and queues it |
+| Postgres | Remembers each run and its report |
+| SQS | Holds the work. [ElasticMQ](https://github.com/softwaremill/elasticmq) stands in for it locally |
+| `worker/` | Downloads both versions, runs the comparison and writes the comment |
+
+**What happens when something goes wrong:**
+
+| Problem | What happens |
+|---|---|
+| Someone fakes a message | The signature does not match, so it gets a 401 |
+| GitHub sends the same message twice | The database keeps one run for each pair of commits |
+| The queue is down | The run is already saved, and the worker queues it again later |
+| The worker crashes | The queue shows the message to a worker again after 15 minutes |
+| A check keeps failing | After 3 tries it stops, and the comment says the code was **not checked** |
+| New commits arrive during a check | The older result does not replace the newer one |
+
+There is only one comment per pull request, and it is updated each time. The worker asks GitHub for a token that lasts up to an hour and works only for that repository. It never unpacks the downloaded code; that happens inside the sandbox.
+
+### Running it
+
+1. Start the database and queue with `docker compose up -d --wait`.
+2. Register a GitHub App with **Contents: read** and **Pull requests: read and write**, subscribed to **Pull request** events. Save its private key in `secrets/`, which git ignores.
+3. Set these variables:
+
+| Variable | Used by | Value |
+|---|---|---|
+| `WEBHOOK_SECRET` | API | The secret you gave the GitHub App |
+| `GITHUB_APP_ID` | Worker | The app's ID number |
+| `GITHUB_PRIVATE_KEY_FILE` | Worker | The path to the private key |
+| `DATABASE_URL`, `QUEUE_URL` | Both | Only needed outside your computer |
+
+4. Start each one in its own terminal:
+
+```
+python -m uvicorn api.main:app --port 8000
+python -m worker
+```
+
+GitHub also needs a public HTTPS address that forwards to port 8000, ending in `/webhooks/github`.
+
 ## Problems solved
 
 [ERRORS.md](ERRORS.md) records each problem, its cause and its fix. Two examples:
@@ -221,7 +271,7 @@ A new critical or high finding fails the check. New packages and programs are li
 
 ## Next
 
-- Receive pull requests from GitHub and save them in a database
-- Add a queue and a worker that runs the checks
-- Post the report as a pull request comment
-- Deploy to AWS
+- Try it with a real GitHub App
+- Deploy to AWS with Terraform
+- Add CI/CD and metrics
+- Measure how much it catches on a set of test pull requests
