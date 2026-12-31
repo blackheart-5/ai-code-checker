@@ -1,0 +1,46 @@
+Phase 2 full test run, in three parts: 4 proxy tests + 1 control test + 7 sandbox tests = 12 passed
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+hypothesis profile 'default'
+rootdir: C:\Users\base5\AI code checker
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 4 items
+
+tests/test_proxy.py::test_pip_install_works PASSED                       [ 25%]
+tests/test_proxy.py::test_package_download_is_logged PASSED              [ 50%]
+tests/test_proxy.py::test_connect_example PASSED                         [ 75%]
+tests/test_proxy.py::test_post_pypi PASSED                               [100%]
+
+======================== 4 passed in 63.19s (0:01:03) =========================
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+hypothesis profile 'default'
+rootdir: C:\Users\base5\AI code checker
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 8 items / 7 deselected / 1 selected
+
+tests/test_isolation.py::test_network_works_without_policy PASSED        [100%]
+
+====================== 1 passed, 7 deselected in 36.93s =======================
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+hypothesis profile 'default'
+rootdir: C:\Users\base5\AI code checker
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 8 items / 1 deselected / 7 selected
+
+tests/test_isolation.py::test_network_is_blocked PASSED                  [ 14%]
+tests/test_isolation.py::test_runs_as_non_root PASSED                    [ 28%]
+tests/test_isolation.py::test_uses_gvisor PASSED                         [ 42%]
+tests/test_isolation.py::test_root_unwritable PASSED                     [ 57%]
+tests/test_isolation.py::test_no_kubernetes_token PASSED                 [ 71%]
+tests/test_isolation.py::test_proxy_pypi PASSED                          [ 85%]
+tests/test_isolation.py::test_proxy_example PASSED                       [100%]
+
+====================== 7 passed, 1 deselected in 38.70s =======================

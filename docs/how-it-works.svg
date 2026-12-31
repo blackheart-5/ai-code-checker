@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" role="img" aria-labelledby="t d">
+  <title id="t">How the sandbox handles network requests</title>
+  <desc id="d">Untrusted code runs inside gVisor in a sandbox pod. A GET request to PyPI goes through the proxy and is allowed. A request to example.com and a POST to PyPI are blocked by the proxy. A direct connection is stopped by the network policy.</desc>
+  <!-- One 16 second loop with four scenes of 4 seconds (25% each). -->
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e6edf3; font-size: 16px; }
+    .mid { text-anchor: middle; }
+    .name { font-weight: 600; font-size: 18px; }
+    .small { font-size: 14px; fill: #9da7b3; }
+    .cap { font-size: 21px; font-weight: 600; text-anchor: middle; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: 15px; }
+    .box { fill: #1c2430; stroke: #6e7b8b; stroke-width: 2; }
+    .outer { fill: #151b23; stroke: #6e7b8b; stroke-width: 2; }
+    .dash { fill: none; stroke: #6e7b8b; stroke-width: 2; stroke-dasharray: 6 6; }
+    .line { fill: none; stroke: #4a5563; stroke-width: 2; }
+    .ok { fill: #56d364; } .no { fill: #ff7b72; }
+    .okline { fill: none; stroke: #56d364; stroke-width: 4; }
+    .noline { fill: none; stroke: #ff7b72; stroke-width: 4; }
+
+    /* Still picture: used when the viewer prefers reduced motion */
+    .a { opacity: 0; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .still { opacity: 0; }
+      .a, .log { animation: 16s linear infinite both; }
+      #c1 { animation-name: c1; } #c2 { animation-name: c2; } #c3 { animation-name: c3; } #c4 { animation-name: c4; }
+      #d1 { animation-name: d1; } #d2 { animation-name: d2; } #d3 { animation-name: d3; } #d4 { animation-name: d4; }
+      #f1 { animation-name: f1; } #f2 { animation-name: f2; } #f3 { animation-name: f3; } #f4 { animation-name: f4; }
+      #l1 { animation-name: l1; } #l2 { animation-name: l2; } #l3 { animation-name: l3; }
+    }
+
+    /* captions */
+    @keyframes c1 { 0% { opacity: 0 } 1%, 23% { opacity: 1 } 24%, 100% { opacity: 0 } }
+    @keyframes c2 { 0%, 25% { opacity: 0 } 26%, 48% { opacity: 1 } 49%, 100% { opacity: 0 } }
+    @keyframes c3 { 0%, 50% { opacity: 0 } 51%, 73% { opacity: 1 } 74%, 100% { opacity: 0 } }
+    @keyframes c4 { 0%, 75% { opacity: 0 } 76%, 98% { opacity: 1 } 99%, 100% { opacity: 0 } }
+
+    /* requests: they pass behind the boxes, so they only show in the gaps */
+    @keyframes d1 {
+      0%, 2% { opacity: 0; transform: translate(180px, 185px); animation-timing-function: step-end }
+      2.1% { opacity: 1; transform: translate(180px, 185px); animation-timing-function: ease-in-out }
+      9% { opacity: 1; transform: translate(515px, 185px) }
+      10% { opacity: 1; transform: translate(515px, 185px); animation-timing-function: ease-in-out }
+      16% { opacity: 1; transform: translate(830px, 135px); animation-timing-function: step-end }
+      16.1%, 100% { opacity: 0; transform: translate(830px, 135px) }
+    }
+    @keyframes d2 {
+      0%, 27% { opacity: 0; transform: translate(180px, 185px); animation-timing-function: step-end }
+      27.1% { opacity: 1; transform: translate(180px, 185px); animation-timing-function: ease-in-out }
+      34% { opacity: 1; transform: translate(515px, 185px); animation-timing-function: step-end }
+      34.1%, 100% { opacity: 0; transform: translate(515px, 185px) }
+    }
+    @keyframes d3 {
+      0%, 52% { opacity: 0; transform: translate(180px, 185px); animation-timing-function: step-end }
+      52.1% { opacity: 1; transform: translate(180px, 185px); animation-timing-function: ease-in-out }
+      59% { opacity: 1; transform: translate(515px, 185px); animation-timing-function: step-end }
+      59.1%, 100% { opacity: 0; transform: translate(515px, 185px) }
+    }
+    @keyframes d4 {
+      0%, 77% { opacity: 0; transform: translate(180px, 185px); animation-timing-function: step-end }
+      77.1% { opacity: 1; transform: translate(180px, 185px); animation-timing-function: ease-out }
+      83%, 97% { opacity: 1; transform: translate(180px, 268px) }
+      98%, 100% { opacity: 0; transform: translate(180px, 268px) }
+    }
+
+    /* results */
+    @keyframes f1 { 0%, 15% { opacity: 0 } 16%, 23% { opacity: 1 } 24%, 100% { opacity: 0 } }
+    @keyframes f2 { 0%, 32% { opacity: 0 } 33%, 48% { opacity: 1 } 49%, 100% { opacity: 0 } }
+    @keyframes f3 { 0%, 57% { opacity: 0 } 58%, 73% { opacity: 1 } 74%, 100% { opacity: 0 } }
+    @keyframes f4 { 0%, 82% { opacity: 0 } 83%, 97% { opacity: 1 } 98%, 100% { opacity: 0 } }
+
+    /* log lines stay until the loop restarts */
+    @keyframes l1 { 0%, 9% { opacity: 0 } 10%, 98% { opacity: 1 } 99.5%, 100% { opacity: 0 } }
+    @keyframes l2 { 0%, 33% { opacity: 0 } 34%, 98% { opacity: 1 } 99.5%, 100% { opacity: 0 } }
+    @keyframes l3 { 0%, 58% { opacity: 0 } 59%, 98% { opacity: 1 } 99.5%, 100% { opacity: 0 } }
+  </style>
+
+  <rect width="960" height="490" rx="14" fill="#0d1117"/>
+
+  <!-- captions -->
+  <text class="cap still" x="480" y="48">Untrusted code can reach only the proxy</text>
+  <text class="cap a" id="c1" x="480" y="48">1. Downloading a package from PyPI: allowed</text>
+  <text class="cap a" id="c2" x="480" y="48">2. Opening example.com: blocked by the proxy</text>
+  <text class="cap a" id="c3" x="480" y="48">3. Sending data to PyPI with POST: blocked by the proxy</text>
+  <text class="cap a" id="c4" x="480" y="48">4. Skipping the proxy: stopped by the network policy</text>
+
+  <!-- paths -->
+  <path class="line" d="M330 185 H430 M600 171.5 L730 151"/>
+  <path class="dash" d="M600 198.5 L730 219" opacity=".6"/>
+  <path class="dash" d="M180 280 V312 H830 V265" opacity=".6"/>
+  <text class="small mid" x="515" y="303">direct route</text>
+
+  <!-- sandbox -->
+  <rect class="outer" x="30" y="90" width="300" height="190" rx="10"/>
+  <text class="name" x="46" y="116">Sandbox pod</text>
+  <rect class="dash" x="55" y="128" width="250" height="127" rx="8"/>
+  <text class="small" x="67" y="147">gVisor</text>
+
+  <!-- requests -->
+  <circle class="a ok" id="d1" r="9"/>
+  <circle class="a no" id="d2" r="9"/>
+  <circle class="a no" id="d3" r="9"/>
+  <circle class="a no" id="d4" r="9"/>
+
+  <!-- boxes drawn over the requests -->
+  <rect class="box" x="80" y="156" width="200" height="58" rx="8"/>
+  <text class="mid" x="180" y="190">Untrusted code</text>
+  <rect class="box" x="430" y="130" width="170" height="110" rx="8"/>
+  <text class="name mid" x="515" y="180">Proxy</text>
+  <text class="small mid" x="515" y="204">approved sites only</text>
+  <rect class="box" x="730" y="105" width="200" height="60" rx="8"/>
+  <text class="mid" x="830" y="141">PyPI</text>
+  <rect class="box" x="730" y="205" width="200" height="60" rx="8"/>
+  <text class="mid" x="830" y="241">Other sites</text>
+
+  <!-- results -->
+  <g class="a" id="f1"><rect class="okline" x="730" y="105" width="200" height="60" rx="8"/><text class="ok mid" x="830" y="94">Allowed</text></g>
+  <g class="a" id="f2"><rect class="noline" x="430" y="130" width="170" height="110" rx="8"/><text class="no mid" x="515" y="118">403 Blocked</text></g>
+  <g class="a" id="f3"><rect class="noline" x="430" y="130" width="170" height="110" rx="8"/><text class="no mid" x="515" y="118">403 Blocked</text></g>
+  <g class="a" id="f4"><path class="noline" d="M40 280 H320"/><text class="no" x="196" y="302">Network policy</text></g>
+
+  <!-- proxy log -->
+  <rect class="outer" x="30" y="340" width="570" height="125" rx="10"/>
+  <text class="name" x="46" y="366">Proxy log</text>
+  <g class="log" id="l1"><text class="mono" xml:space="preserve" x="46" y="394">GET      pypi.org</text><text class="mono ok" x="480" y="394">allowed</text></g>
+  <g class="log" id="l2"><text class="mono" xml:space="preserve" x="46" y="420">CONNECT  example.com</text><text class="mono no" x="480" y="420">blocked</text></g>
+  <g class="log" id="l3"><text class="mono" xml:space="preserve" x="46" y="446">POST     pypi.org</text><text class="mono no" x="480" y="446">blocked</text></g>
+
+  <!-- next phase: change this to a solid box and animate it once it is built -->
+  <rect class="dash" x="650" y="340" width="280" height="125" rx="10"/>
+  <text class="name mid" x="790" y="395">Phase 3: report.json</text>
+  <text class="small mid" x="790" y="420">planned, not built yet</text>
+</svg>

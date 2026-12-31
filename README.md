@@ -4,6 +4,12 @@ A project to run untrusted code safely in a locked-down Kubernetes sandbox.
 
 **Status:** The sandbox works and has automated tests. The sandbox can reach only an allowlist proxy, which decides which sites it can connect to. The code checker is not built yet.
 
+## How it works so far
+
+![Animation: a package download from PyPI passes through the proxy. A request to example.com and a POST to PyPI are blocked by the proxy. A direct connection is stopped by the network policy.](docs/how-it-works.svg)
+
+Solid lines are working routes. Dashed lines to other sites are blocked routes. The dashed box is planned work.
+
 ## How the sandbox is protected
 
 Each layer covers a different risk, so one failure does not expose everything.
@@ -72,7 +78,7 @@ python -m pip install pytest pyyaml
 python -m pytest tests -v
 ```
 
-The tests start real pods from `sandbox-pod.yaml`. Each pod reports what it could do from the inside, and the tests check that report.
+The tests start real pods. The isolation tests use `sandbox-pod.yaml`, where each pod reports what it could do from the inside. The proxy tests use `pip-test.yaml` and check what the proxy logged during that run.
 
 | Test | What it checks |
 |---|---|
@@ -84,16 +90,22 @@ The tests start real pods from `sandbox-pod.yaml`. Each pod reports what it coul
 | `test_no_kubernetes_token` | There is no API token in the pod |
 | `test_proxy_pypi` | The proxy lets the sandbox connect to `pypi.org` |
 | `test_proxy_example` | The proxy refuses `example.com` with a 403 |
+| `test_pip_install_works` | `pip install` works through the proxy |
+| `test_package_download_is_logged` | The proxy logs the package download as allowed |
+| `test_connect_example` | The proxy logs the connection to `example.com` as blocked |
+| `test_post_pypi` | The proxy logs a `POST` to `pypi.org` as blocked |
 
 The control pod matters because a broken internet connection would also look like a blocked network. The two pods differ only in name and label, so the comparison shows that the policy is doing the blocking.
 
-Last run on 2026-12-31: 8 passed ([full output](results/phase2-partb.txt)), with kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
+Last run on 2026-12-31: 12 passed ([full output](results/phase2.txt)), with kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
 
 ## Allowlist proxy
 
 `proxy/allowlist.py` is a [mitmproxy](https://mitmproxy.org/) addon that allows requests to `pypi.org` and `files.pythonhosted.org` only. It logs every decision as JSON and answers anything else with a 403.
 
 It checks both the real destination and the `Host` header, so a request cannot reach an allowed server while claiming to be for another site.
+
+It also allows only `GET` and `HEAD` requests, so code cannot `POST` data to an allowed site. Data could still be hidden in a web address, so the log includes the path of every request.
 
 In the cluster, the proxy runs in its own namespace, away from the untrusted code. Only the sandbox can connect to it. It can reach DNS and public addresses on port 443, but not private networks.
 
@@ -134,6 +146,5 @@ On 2026-12-31 this installed `requests` through the proxy, and a request to `exa
 
 ## Next
 
-- Add an automated test for installing packages through the proxy
 - Add a time limit to the main sandbox pod
 - Build the code checker that runs submitted code in the sandbox

@@ -26,7 +26,9 @@ spec:
               print("example.com REACHED")
           except requests.exceptions.ProxyError as e:
               print("example.com BLOCKED:", e)
+          print("POST status:", requests.post("https://pypi.org/", data="test", timeout=10).text)
           PY
+
       env:
         - {name: HOME, value: /tmp}
         - {name: HTTP_PROXY, value: "http://10.96.80.80:8080"}

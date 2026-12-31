@@ -1,19 +1,13 @@
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
+from helpers import kubectl
+
 POD_FILE = Path(__file__).parents[1] / "k8s" / "sandbox-pod.yaml"
 
-def kubectl(*args, stdin=None):
-    result = subprocess.run(
-        ["kubectl", "-n", "sandbox", *args],
-        input=stdin, text=True, capture_output=True,
-    )
-    assert result.returncode == 0, result.stderr
-    return result.stdout
 
 def run_probe(name, label):
     pod = yaml.safe_load(POD_FILE.read_text())

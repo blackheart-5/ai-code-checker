@@ -8,6 +8,7 @@ metadata:
 spec:
   runtimeClassName: gvisor
   restartPolicy: Never
+  activeDeadlineSeconds: 300      # stop the pod after 5 minutes
   # don't mount the Kubernetes API token
   automountServiceAccountToken: false
   containers:
