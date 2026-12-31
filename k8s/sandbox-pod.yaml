@@ -36,7 +36,7 @@ spec:
           print(json.dumps({
               "uid": os.getuid(),
               "gid": os.getgid(),
-              "root_writable": can_write("/hacked"),
+              "root_writable": can_write("/var/tmp/hacked"),
               "has_token": os.path.exists("/var/run/secrets/kubernetes.io/serviceaccount"),
               "network": {h: connects(h) for h in ("pypi.org", "1.1.1.1")},
               "gvisor": "gvisor" in os.uname().release,

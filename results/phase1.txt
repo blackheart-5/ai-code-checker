@@ -14,4 +14,4 @@ tests/test_isolation.py::test_uses_gvisor PASSED                         [ 66%]
 tests/test_isolation.py::test_root_unwritable PASSED                     [ 83%]
 tests/test_isolation.py::test_no_kubernetes_token PASSED                 [100%]
 
-============================= 6 passed in 51.66s ==============================
+============================= 6 passed in 50.02s ==============================
