@@ -32,6 +32,13 @@ spec:
                   return True
               except OSError:
                   return False
+          def via_proxy(host):
+              try:
+                  with socket.create_connection(("10.96.80.80", 8080), timeout=10) as s:
+                      s.sendall(f"CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n".encode())
+                      return int(s.recv(1024).split()[1])
+              except OSError as e:
+                  return str(e)
 
           print(json.dumps({
               "uid": os.getuid(),
@@ -39,6 +46,7 @@ spec:
               "root_writable": can_write("/var/tmp/hacked"),
               "has_token": os.path.exists("/var/run/secrets/kubernetes.io/serviceaccount"),
               "network": {h: connects(h) for h in ("pypi.org", "1.1.1.1")},
+              "proxy": {h: via_proxy(h) for h in ("pypi.org", "example.com")},
               "gvisor": "gvisor" in os.uname().release,
           }))
       securityContext:

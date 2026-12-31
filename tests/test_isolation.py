@@ -53,3 +53,10 @@ def test_root_unwritable(sandbox):
 
 def test_no_kubernetes_token(sandbox):
     assert not sandbox["has_token"]
+
+def test_proxy_pypi(sandbox):
+    assert sandbox["proxy"]["pypi.org"] == 200
+
+def test_proxy_example(sandbox):
+    assert sandbox["proxy"]["example.com"] == 403
+    

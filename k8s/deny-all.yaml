@@ -1,12 +1,10 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: sandbox
+  name: deny-all
   namespace: sandbox
 spec:
-  podSelector:
-    matchLabels:
-      app: sandbox
+  podSelector: {}
   policyTypes:
     - Ingress
     - Egress

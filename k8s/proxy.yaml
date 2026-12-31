@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: proxy
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxy
+  namespace: proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: proxy
+  template:
+    metadata:
+      labels:
+        app: proxy
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: proxy
+          image: mitmproxy/mitmproxy:12.3.2
+          command: ["mitmdump"]
+          args: ["-q", "--listen-port", "8080", "--set", "confdir=/conf", "-s", "/addons/allowlist.py"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+          # copy the whole securityContext from sandbox-pod.yaml
+          securityContext:
+            # run as non-root user 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            # block privilege escalation
+            allowPrivilegeEscalation: false
+            # make the root filesystem read-only
+            readOnlyRootFilesystem: true
+            #drop all Linux capabilities
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: addons
+              mountPath: /addons
+            - name: conf
+              mountPath: /conf
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: addons
+          configMap:
+            name: proxy-addon
+        - name: conf
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy
+  namespace: proxy
+spec:
+  clusterIP: 10.96.80.80
+  selector:
+    app: proxy
+  ports:
+    - port: 8080
+  

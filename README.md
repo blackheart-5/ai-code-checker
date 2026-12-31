@@ -2,7 +2,7 @@
 
 A project to run untrusted code safely in a locked-down Kubernetes sandbox.
 
-**Status:** The sandbox works and has automated tests. The allowlist proxy works on its own but is not connected to the sandbox yet. The code checker is not built yet.
+**Status:** The sandbox works and has automated tests. The sandbox can reach only an allowlist proxy, which decides which sites it can connect to. The code checker is not built yet.
 
 ## How the sandbox is protected
 
@@ -11,14 +11,15 @@ Each layer covers a different risk, so one failure does not expose everything.
 | Risk | Protection | Where |
 |---|---|---|
 | Code attacks the node's kernel | gVisor handles the code's system calls | `runtimeclass.yaml`, `setup-gvisor.sh` |
-| Code sends data out or downloads tools | Network policy blocks all traffic, enforced by Calico | `deny-all.yaml` |
+| Code sends data out or downloads tools | Network policies, enforced by Calico, block everything except the proxy | `deny-all.yaml`, `proxy-policies.yaml` |
+| Code connects to an unapproved site | The proxy allows only listed sites and logs every decision | `proxy.yaml`, `proxy/allowlist.py` |
 | Code gains extra privileges | Non-root user, no Linux capabilities, no privilege escalation, seccomp filter | `sandbox-pod.yaml` |
 | Code changes the container's files | Read-only root filesystem | `sandbox-pod.yaml` |
 | Code calls the Kubernetes API | No API token in the pod | `sandbox-pod.yaml` |
 | Code uses too many resources | CPU and memory limits, plus a quota for the namespace | `sandbox-pod.yaml`, `namespace.yaml` |
 | Someone deploys an unsafe pod | The namespace enforces the `restricted` security level | `namespace.yaml` |
 
-All of these files are in `k8s/`.
+These files are in `k8s/`, except `proxy/allowlist.py`.
 
 Code can still write to `/tmp` and `/dev/shm`. Both are in memory, so the files disappear with the pod.
 
@@ -48,11 +49,21 @@ kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/runtimeclass.yaml -f k8s/deny-all.yaml
 ```
 
+**4. Start the proxy**
+
+```
+kubectl apply -f k8s/proxy.yaml
+kubectl create configmap proxy-addon -n proxy --from-file=proxy/allowlist.py
+kubectl apply -f k8s/proxy-policies.yaml
+kubectl rollout status deployment/proxy -n proxy --timeout=180s
+```
+
 gVisor is installed inside the node, so repeat every step if you recreate the cluster.
 
 ## Tests
 
 ```
+kubectl apply -f tests/allow-control.yaml
 python -m pip install pytest pyyaml
 python -m pytest tests -v
 ```
@@ -61,22 +72,26 @@ The tests start real pods from `sandbox-pod.yaml`. Each pod reports what it coul
 
 | Test | What it checks |
 |---|---|
-| `test_network_works_without_policy` | A control pod outside the policy can reach the internet |
-| `test_network_is_blocked` | The sandbox pod cannot |
+| `test_network_works_without_policy` | A control pod with an exception to the policy can reach the internet |
+| `test_network_is_blocked` | The sandbox pod cannot reach the internet directly |
 | `test_runs_as_non_root` | Code runs as user and group 1000 |
 | `test_uses_gvisor` | The kernel the code sees is gVisor's |
 | `test_root_unwritable` | Code cannot write to `/var/tmp`, which is writable when the read-only setting is off |
 | `test_no_kubernetes_token` | There is no API token in the pod |
+| `test_proxy_pypi` | The proxy lets the sandbox connect to `pypi.org` |
+| `test_proxy_example` | The proxy refuses `example.com` with a 403 |
 
 The control pod matters because a broken internet connection would also look like a blocked network. The two pods differ only in name and label, so the comparison shows that the policy is doing the blocking.
 
-Last run on 2026-12-31: 6 passed in 50 seconds ([full output](results/phase1.txt)), with kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
+Last run on 2026-12-31: 8 passed ([full output](results/phase2-partb.txt)), with kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
 
 ## Allowlist proxy
 
 `proxy/allowlist.py` is a [mitmproxy](https://mitmproxy.org/) addon that allows requests to `pypi.org` and `files.pythonhosted.org` only. It logs every decision as JSON and answers anything else with a 403.
 
 It checks both the real destination and the `Host` header, so a request cannot reach an allowed server while claiming to be for another site.
+
+In the cluster, the proxy runs in its own namespace, away from the untrusted code. Only the sandbox can connect to it. It can reach DNS and public addresses on port 443, but not private networks.
 
 To run it locally:
 
@@ -104,6 +119,6 @@ Checked by hand with `curl` on 2026-12-31:
 
 ## Next
 
-- Connect the sandbox to the proxy, so allowed downloads work and everything else stays blocked
-- Add automated tests for the proxy
+- Make the sandbox trust the proxy's certificate, so `pip install` works through the proxy and not just the connection
+- Add a time limit to the sandbox pod
 - Build the code checker that runs submitted code in the sandbox
