@@ -1,0 +1,17 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.3, pluggy-1.6.0 -- C:\Python314\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+rootdir: C:\Users\base5\AI code checker
+plugins: anyio-4.13.0, hypothesis-6.165.2, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_isolation.py::test_network_works_without_policy PASSED        [ 16%]
+tests/test_isolation.py::test_network_is_blocked PASSED                  [ 33%]
+tests/test_isolation.py::test_runs_as_non_root PASSED                    [ 50%]
+tests/test_isolation.py::test_uses_gvisor PASSED                         [ 66%]
+tests/test_isolation.py::test_root_unwritable PASSED                     [ 83%]
+tests/test_isolation.py::test_no_kubernetes_token PASSED                 [100%]
+
+============================= 6 passed in 51.66s ==============================
