@@ -10,7 +10,7 @@ RUN useradd --uid 10001 --no-create-home app
 USER 10001
 
 FROM base AS api
-CMD ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "api.main:server", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM base AS worker
 USER root
