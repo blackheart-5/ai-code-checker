@@ -2,9 +2,9 @@
 
 Shows what a pull request **does**, not just what it says. It runs the old and new versions of a project in a locked-down Kubernetes sandbox and reports the new behavior, such as an attempt to steal credentials.
 
-https://github.com/user-attachments/assets/bff418c8-473e-41cc-b114-59c0e9ed5a68
+[![Demo that plays by itself: a test pull request tries to steal AWS keys, the sandbox blocks it, and the checker comments with what the new code did.](docs/images/demo.webp)](https://github.com/user-attachments/assets/bff418c8-473e-41cc-b114-59c0e9ed5a68)
 
-*Demo video (97 seconds, no sound), recorded on the real system. It shows a pull request being checked on AWS, a program that fails to break out of the sandbox, and an automatic deploy. Slow parts are sped up, and labeled. The attack is a test, and the keys are fake. If the video does not play, [download it](docs/demo.mp4).*
+*Demo (97 seconds, no sound, repeats), recorded on the real system. It shows a pull request being checked on AWS, a program that fails to break out of the sandbox, and an automatic deploy. Slow parts are sped up, and labeled. The attack is a test, and the keys are fake. To pause or rewind, [open the video](https://github.com/user-attachments/assets/bff418c8-473e-41cc-b114-59c0e9ed5a68) or [download it](docs/demo.mp4?raw=true).*
 
 ![The checker's comment. It says the pull request needs review, because it tried to send decoy AWS credentials to example.com, opened the credentials file, sent a POST request to PyPI and tried to skip the proxy.](docs/images/comment.png)
 
