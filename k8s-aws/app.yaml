@@ -1,0 +1,132 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: checker
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  namespace: checker
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: worker
+  namespace: checker
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: checker
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      serviceAccountName: api
+      securityContext: &pod
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: setup-db
+          image: api
+          command: ["python", "-m", "api.setup_db"]
+          envFrom: &settings
+            - configMapRef: {name: settings}
+            - secretRef: {name: database}
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources: &small
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+      containers:
+        - name: api
+          image: api
+          envFrom: *settings
+          env:
+            - name: WEBHOOK_SECRET
+              valueFrom: {secretKeyRef: {name: github, key: webhook-secret}}
+          ports: [{containerPort: 8000}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8000}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            initialDelaySeconds: 10
+          securityContext: *locked
+          resources: *small
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: checker
+spec:
+  type: NodePort          # the internal load balancer connects to this port
+  selector: {app: api}
+  ports:
+    - {port: 80, targetPort: 8000, nodePort: 30080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: checker
+spec:
+  replicas: 1             # one check uses two pods, and the sandbox has room for four
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+    spec:
+      serviceAccountName: worker
+      # time to finish the current check before an update stops it
+      terminationGracePeriodSeconds: 600
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: worker
+          image: worker
+          envFrom:
+            - configMapRef: {name: settings}
+            - secretRef: {name: database}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: GITHUB_PRIVATE_KEY_FILE, value: /secrets/app.pem}
+            - name: GITHUB_APP_ID
+              valueFrom: {secretKeyRef: {name: github, key: app-id}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: key, mountPath: /secrets, readOnly: true}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: key
+          secret:
+            secretName: github
+            defaultMode: 0440
+            items: [{key: app.pem, path: app.pem}]

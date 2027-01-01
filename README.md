@@ -4,9 +4,9 @@ Shows what a pull request **does**, not just what it says. It runs the old and n
 
 ![The checker's comment. It says the pull request needs review, because it tried to send decoy AWS credentials to example.com, opened the credentials file, sent a POST request to PyPI and tried to skip the proxy.](docs/images/comment.png)
 
-*The comment from the end-to-end test. The project's own tests pass, but the checker still catches what the code did.*
+*The comment from the end-to-end test. The project's own tests pass, but the checker still catches what the code did. On a real pull request it reported the same four findings, plus one harmless extra row that has since been [fixed](ERRORS.md).*
 
-**Status:** Everything works on one computer: a signed message starts a check, and the result is written as a pull request comment. It has been tested with a local stand-in for GitHub, not yet with a real GitHub App. It is not on AWS yet.
+**Status:** It works with real GitHub, running on one computer. On 31 December 2026 it checked its first real pull request and commented about 90 seconds after it was opened. The AWS setup and CI/CD are written and checked, but have not been started yet.
 
 ## How it works so far
 
@@ -14,7 +14,7 @@ Shows what a pull request **does**, not just what it says. It runs the old and n
 
 Solid lines are working routes. Dashed lines to other sites are blocked routes.
 
-**It has been run end to end.** The API answered in 0.09 seconds, and the check finished about two minutes later:
+**It has been run end to end.** In the automated test, which uses a stand-in for GitHub, the API answered in 0.09 seconds and the check finished about two minutes later:
 
 ![Terminal output of the end-to-end test: the API accepts the message with a 202, the worker checks the pull request, and the test passes.](docs/images/end-to-end.png)
 
@@ -93,7 +93,7 @@ gVisor is installed inside the node, so repeat every step if you recreate the cl
 ```
 kubectl apply -f tests/allow-control.yaml
 docker compose up -d --wait
-python -m pip install pytest -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python -m pytest tests -v
 ```
 
@@ -121,7 +121,7 @@ The control pod matters because a broken internet connection would also look lik
 
 `tests/backend` tests the API and worker with a real database and queue. One test, `test_end_to_end.py`, also needs the cluster. To leave it out, add `-m "not cluster"`.
 
-Last run on 2026-12-31: 74 passed (30 unit, 13 sandbox and proxy, 7 runner, 24 backend), in separate groups. The output is in [`results/phase5.txt`](results/phase5.txt). Versions: kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
+Last run on 2026-12-31: 90 passed (43 unit, 13 sandbox and proxy, 8 runner, 26 backend), in separate groups. The output is in [`results/tests.txt`](results/tests.txt). Versions: kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
 
 ## Allowlist proxy
 
@@ -216,7 +216,23 @@ The evidence comes from two records kept outside the sandbox, where the code can
 
 Each run gets its own fake AWS credentials. The proxy recognises them, even in base64 or hex, without needing a list of them (`proxy/decoys.py`).
 
+If the new version stops before its tests run, the result is **Not fully checked**, which is not a pass.
+
 A new critical or high finding fails the check. New packages and programs are listed but do not fail it. The report covers only what happened in that run, so it cannot prove that code is safe.
+
+## How much does it catch?
+
+Measured on 30 small pull requests in the real sandbox. The expected answers were written first, and include attacks that should get through.
+
+![The results for all 30 test pull requests. 14 of 18 harmful ones were caught, and 2 of 12 harmless ones were flagged by mistake.](docs/images/detection.png)
+
+**Read these numbers with care.** The set is small, and the same person wrote the tests and the checker. It shows which tricks are caught, not how often real attacks would be.
+
+Full results: [`results/detection.md`](results/detection.md). To run it again, which takes about 15 minutes:
+
+```
+python -m evals
+```
 
 ## Checking pull requests
 
@@ -260,7 +276,43 @@ python -m uvicorn api.main:app --port 8000
 python -m worker
 ```
 
-GitHub also needs a public HTTPS address that forwards to port 8000, ending in `/webhooks/github`.
+GitHub also needs a public HTTPS address that forwards to port 8000. For testing, this makes a temporary one:
+
+```
+cloudflared tunnel --url http://localhost:8000
+```
+
+Put that address, ending in `/webhooks/github`, in the app's webhook settings. Then install the app on a repository.
+
+## Security
+
+[THREAT_MODEL.md](THREAT_MODEL.md) lists what could be attacked, what stops it, what has been tested and **what is still open**.
+
+## AWS
+
+**Written and checked, but not started yet.** `terraform plan` shows 108 things to create. It would cost about $0.27 an hour in US East (Ohio).
+
+| Folder or file | What it is |
+|---|---|
+| `infra/account/` | A budget alert, and storage for Terraform's state. Run this first |
+| `infra/` | Network, EKS cluster, database, queue, public address, permissions, dashboard and alarms |
+| `k8s-aws/` | The API and worker, on top of the files in `k8s/` |
+| `scripts/aws-setup.sh` | Pushes the images, stores the secrets and starts everything |
+
+- Untrusted code runs on its own nodes, which cannot reach the database.
+- gVisor is installed when a node starts, from a fixed release with a checked checksum.
+- Pods get short AWS logins, and sandbox pods get none.
+
+The cluster files were tried on kind, where a check ran from inside the worker pod. The gVisor script was tried in an Amazon Linux 2023 container.
+
+## CI/CD
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) is written and checked, but has not run on GitHub yet.
+
+1. **Every change:** lint, unit tests, API and worker tests, Terraform and Kubernetes checks, and a scan for leaked secrets and known security holes.
+2. **On the main branch, once AWS is set up:** build both images, scan them, deploy, and check `/healthz`. If the new version is unhealthy, it goes back to the old one.
+
+GitHub logs in to AWS with OIDC, so no AWS key is stored. The sandbox tests need gVisor, so they are run by hand.
 
 ## Problems solved
 
@@ -271,7 +323,7 @@ GitHub also needs a public HTTPS address that forwards to port 8000, ending in `
 
 ## Next
 
-- Try it with a real GitHub App
-- Deploy to AWS with Terraform
-- Add CI/CD and metrics
-- Measure how much it catches on a set of test pull requests
+- Start the AWS version, and run the sandbox tests there
+- Run the CI/CD workflow on GitHub
+- Limit how many checks each repository can use
+- Give the GitHub key to a small separate service, away from the worker

@@ -18,6 +18,7 @@ JOB_FILE = Path(__file__).parents[1] / "k8s" / "check-job.yaml"
 SKIP = {".git", ".venv", "__pycache__"}
 MAX_BYTES = 1_000_000
 TIME_LIMIT = 300
+MAX_FAILURES = 5      # failed status requests in a row
 
 
 class RepoTooLarge(Exception):
@@ -74,8 +75,18 @@ def start(name, archive, time_limit):
 def wait_for_pod(name, timeout):
     """Wait until the job's pod finishes, then return its details."""
     deadline = time.monotonic() + timeout
+    failures = 0
     while time.monotonic() < deadline:
-        pods = json.loads(kubectl("get", "pods", "-l", f"job-name={name}", "-o", "json"))
+        try:
+            pods = json.loads(kubectl("get", "pods", "-l", f"job-name={name}", "-o", "json"))
+            failures = 0
+        except RuntimeError:
+            # one slow answer from the cluster must not throw away the whole check
+            failures += 1
+            if failures == MAX_FAILURES:
+                raise
+            time.sleep(2)
+            continue
         for pod in pods["items"]:
             if pod["status"]["phase"] in ("Succeeded", "Failed"):
                 return pod

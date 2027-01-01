@@ -57,6 +57,19 @@ def test_time_limit_fails():
     assert report["verdict"] == "fail"
 
 
+def test_code_that_never_ran_is_not_a_pass():
+    stopped = {"run": "x", "stages": {"unpack": 0, "install": 1, "test": None}, "events": []}
+    report = compare([run()], stopped)
+    assert report["verdict"] == "incomplete"
+    assert "This is not a pass" in to_markdown(report)
+
+
+def test_risky_install_still_fails_when_tests_never_ran():
+    stopped = {"run": "x", "stages": {"unpack": 0, "install": 1, "test": None},
+               "events": [network("evil.example")]}
+    assert compare([run()], stopped)["verdict"] == "fail"
+
+
 def test_package_names():
     assert package_name("/simple/Typing_Extensions/") == "typing-extensions"
     assert package_name("/packages/1e/69/abc/charset_normalizer-3.5.3-cp313-x.whl.metadata") == "charset-normalizer"

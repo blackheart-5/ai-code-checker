@@ -34,7 +34,8 @@ spec:
             - --set=upstream_cert=false
             # drop anything that isn't HTTP
             - --set=rawtcp=false
-            - --set=body_size_limit=5m
+            # the biggest package it will download. allowlist.py has a smaller limit for what code sends
+            - --set=body_size_limit=200m
             - --scripts=/addons/allowlist.py
           env:
             - name: PYTHONDONTWRITEBYTECODE

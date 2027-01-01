@@ -1,0 +1,9 @@
+# send Docker only what the images need, so secrets can never end up in one
+*
+!requirements.txt
+!api
+!proxy/decoys.py
+!runner
+!worker
+!k8s/check-job.yaml
+**/__pycache__

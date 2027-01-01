@@ -74,8 +74,14 @@ def compare(base_runs, pr_run):
     new = [{"severity": severity, "stage": stage, "text": text}
            for (stage, text), severity in current.items() if (stage, text) not in known]
     new.sort(key=lambda f: ORDER.index(f["severity"]))
+    if any(f["severity"] in FAILING for f in new):
+        verdict = "fail"
+    elif pr_run["stages"].get("test") is None:
+        verdict = "incomplete"      # its tests never ran, so silence proves nothing
+    else:
+        verdict = "pass"
     return {
-        "verdict": "fail" if any(f["severity"] in FAILING for f in new) else "pass",
+        "verdict": verdict,
         "new": new,
         "unchanged": len(current) - len(new),
         "base_stages": base_runs[0]["stages"],
@@ -104,10 +110,11 @@ def result_text(code):
 
 def to_markdown(report):
     """Write the report as a pull request comment."""
-    failed = report["verdict"] == "fail"
     lines = ["## AI Code Checker", ""]
-    if failed:
+    if report["verdict"] == "fail":
         lines.append("**Needs review.** This pull request does something new that looks risky.")
+    elif report["verdict"] == "incomplete":
+        lines.append("**Not fully checked.** The new version stopped before its tests ran. This is not a pass.")
     else:
         lines.append("**No new risky behavior** was seen in this run.")
     if report["new"]:

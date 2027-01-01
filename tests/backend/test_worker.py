@@ -2,8 +2,9 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from botocore.exceptions import EndpointConnectionError
 
-from api import db, jobs
+from api import db, jobs, metrics
 from fake_github import APP_ID
 from runner.job import MAX_BYTES
 from worker import process
@@ -169,3 +170,25 @@ def test_run_is_closed_when_the_worker_keeps_dying(queue, github, checks):
     assert get(run_id)["status"] == "error"
     assert "This is not a pass" in github.comments[0]["body"]
     assert APP_ID == github.comments[0]["performed_via_github_app"]["id"]
+
+
+def test_metrics_are_sent(queue, github, checks, monkeypatch):
+    sent = []
+
+    class CloudWatch:
+        def put_metric_data(self, **request):
+            sent.extend(metric["MetricName"] for metric in request["MetricData"])
+    monkeypatch.setattr(metrics, "cloudwatch", CloudWatch())
+    new_run()
+    work()
+    assert sent == ["QueueWait", "CheckTime", "Flagged"]
+
+
+def test_broken_metrics_do_not_stop_a_check(queue, github, checks, monkeypatch):
+    class CloudWatch:
+        def put_metric_data(self, **request):
+            raise EndpointConnectionError(endpoint_url="cloudwatch")
+    monkeypatch.setattr(metrics, "cloudwatch", CloudWatch())
+    run_id = new_run()
+    work()
+    assert get(run_id)["status"] == "done" and len(github.comments) == 1

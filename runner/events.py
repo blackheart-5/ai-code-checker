@@ -7,14 +7,26 @@ from runner.kube import kubectl
 PROXY = "10.96.80.80:8080"
 
 
-def stage_starts(pod):
-    """Return (start time, stage name) for each stage that ran, in order."""
+class LostRecord(RuntimeError):
+    """Part of the evidence is missing, so the check cannot be trusted."""
+
+
+def stage_starts(pod, trace=()):
+    """Return (start time, stage name) for each stage that ran, in order.
+
+    Kubernetes gives only whole seconds, so use gVisor's exact time when we have it.
+    """
+    exact = {}
+    for event in trace:
+        if event["type"] == "start":
+            exact.setdefault(event["target"], event["time"])
     status = pod["status"]
     starts = []
     for container in status.get("initContainerStatuses", []) + status.get("containerStatuses", []):
         state = container["state"].get("terminated") or container["state"].get("running")
         if state and state.get("startedAt"):
-            start = datetime.fromisoformat(state["startedAt"]).timestamp()
+            container_id = container.get("containerID", "").removeprefix("containerd://")
+            start = exact.get(container_id) or datetime.fromisoformat(state["startedAt"]).timestamp()
             starts.append((start, container["name"]))
     return starts
 
@@ -28,10 +40,22 @@ def find_stage(starts, moment):
     return stage
 
 
+def proxy_ran_all_along(proxies, pod):
+    """A restart empties the proxy's log, so code could crash it to hide what it sent."""
+    began = datetime.fromisoformat(pod["status"]["startTime"])
+    states = [c["state"] for proxy in proxies for c in proxy["status"].get("containerStatuses", [])]
+    return bool(states) and all(
+        "running" in state and datetime.fromisoformat(state["running"]["startedAt"]) < began for state in states)
+
+
 def network_events(pod):
     """Requests that reached the proxy, from the proxy's own log."""
     log = kubectl("logs", "deployment/proxy",
                   f"--since-time={pod['status']['startTime']}", namespace="proxy")
+    # look after reading the log, so a restart in between is noticed too
+    proxies = json.loads(kubectl("get", "pods", "-l", "app=proxy", "-o", "json", namespace="proxy"))
+    if not proxy_ran_all_along(proxies["items"], pod):
+        raise LostRecord("The proxy restarted during the check, so its record is incomplete")
     entries = [json.loads(line) for line in log.splitlines() if line.startswith("{")]
     # skip requests that came from other pods
     return [e for e in entries if e["client"] == pod["status"].get("podIP")]
@@ -50,9 +74,11 @@ def trace_events(pod):
 
 def get_events(pod):
     """Return everything the pod did, in order, labeled by stage."""
-    starts = stage_starts(pod)
+    trace = trace_events(pod)
+    starts = stage_starts(pod, trace)
+    seen = network_events(pod) + [e for e in trace if e["type"] != "start"]
     events = []
-    for entry in sorted(network_events(pod) + trace_events(pod), key=lambda e: e["time"]):
+    for entry in sorted(seen, key=lambda e: e["time"]):
         event = {"stage": find_stage(starts, entry["time"])}
         for name in ("type", "method", "target", "path", "action", "reason", "decoy"):
             if entry.get(name) not in (None, False, ""):

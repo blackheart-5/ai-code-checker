@@ -1,0 +1,30 @@
+# The same sandbox as on kind, plus the API and worker, for AWS.
+resources:
+  - ../k8s
+  - app.yaml
+  - app-permissions.yaml
+  - app-policies.yaml
+patches:
+  # every pod that uses gVisor goes to the sandbox nodes by itself
+  - target: {kind: RuntimeClass, name: gvisor}
+    patch: |
+      apiVersion: node.k8s.io/v1
+      kind: RuntimeClass
+      metadata:
+        name: gvisor
+      scheduling:
+        nodeSelector: {role: sandbox}
+        tolerations: [{key: sandbox, operator: Exists, effect: NoSchedule}]
+  # the tracer reads the log on those nodes, so it must run there too
+  - target: {kind: DaemonSet, name: tracer}
+    patch: |
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: tracer
+        namespace: monitor
+      spec:
+        template:
+          spec:
+            nodeSelector: {role: sandbox}
+            tolerations: [{key: sandbox, operator: Exists, effect: NoSchedule}]

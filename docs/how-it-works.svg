@@ -156,5 +156,5 @@
   <text class="mid" x="665" y="552">Worker</text><text class="small mid" x="665" y="573">uses the sandbox</text>
   <rect class="box" x="770" y="524" width="160" height="64" rx="8"/>
   <text class="mid" x="850" y="552">Comment</text><text class="small mid" x="850" y="573">what is new</text>
-  <text class="small mid" x="480" y="617">Tested with a local stand-in for GitHub</text>
+  <text class="small mid" x="480" y="617">Tested with a real GitHub pull request</text>
 </svg>

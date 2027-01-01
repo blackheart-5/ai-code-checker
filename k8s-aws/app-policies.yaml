@@ -1,0 +1,31 @@
+# Network rules for our own programs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: app, namespace: checker}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:                         # DNS lookups
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to:                         # the database, inside our network
+        - ipBlock: {cidr: 10.0.0.0/16}
+      ports: [{protocol: TCP, port: 5432}]
+    - to:                         # temporary AWS permissions for this pod
+        - ipBlock: {cidr: 169.254.170.23/32}
+      ports: [{protocol: TCP, port: 80}]
+    - to:                         # GitHub, AWS and the Kubernetes API
+        - ipBlock: {cidr: 0.0.0.0/0, except: [169.254.0.0/16]}
+      ports: [{protocol: TCP, port: 443}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: api, namespace: checker}
+spec:
+  podSelector: {matchLabels: {app: api}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ipBlock: {cidr: 10.0.0.0/16}}]
+      ports: [{protocol: TCP, port: 8000}]

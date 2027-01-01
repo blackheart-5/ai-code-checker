@@ -15,7 +15,7 @@ else:
     QUEUE_URL = "http://127.0.0.1:9324/000000000000/checks"
     sqs = boto3.client("sqs", config=CONFIG, endpoint_url="http://127.0.0.1:9324",
                        region_name="us-east-1", aws_access_key_id="local",
-                       aws_secret_access_key="local")
+                       aws_secret_access_key="local")  # noqa: S106
 
 
 def send(run_id):

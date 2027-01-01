@@ -1,0 +1,21 @@
+Full test run, 2026-12-31, in separate groups: 43 unit + 25 backend + 1 end to end + 13 sandbox and proxy + 8 runner = 90 passed
+
+--- unit
+...........................................                              [100%]
+43 passed in 1.67s
+
+--- backend
+.........................                                                [100%]
+25 passed, 1 deselected, 1 warning in 37.88s
+
+--- end to end
+.                                                                        [100%]
+1 passed in 93.20s (0:01:33)
+
+--- sandbox and proxy
+.............                                                            [100%]
+13 passed in 129.96s (0:02:09)
+
+--- runner
+........                                                                 [100%]
+8 passed in 135.40s (0:02:15)

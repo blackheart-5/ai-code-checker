@@ -23,6 +23,8 @@ LINE = re.compile(r"^I(\d{4} \d\d:\d\d:\d\d\.\d+) .*?strace\.go:\d+\] \[.*?\] .*
 OPEN = re.compile(r"^.*?, 0x[0-9a-f]+ (.*), O_")
 CONNECT = re.compile(r"\{Family: AF_INET6?, Addr: ([^,]+), Port: (\d+)\}")
 EXEC = re.compile(r"^0x[0-9a-f]+ (\S+), ")
+# gVisor prepares a container's folders just before it starts the container's code
+START = re.compile(r'^I(\d{4} \d\d:\d\d:\d\d\.\d+) +\d+ vfs\.go:\d+\] Mounted "[^"]*/k8s\.io/([0-9a-f]{64})/')
 
 
 def find_log(uid):
@@ -35,13 +37,19 @@ def find_log(uid):
     return None
 
 
+def to_time(year, when):
+    moment = datetime.strptime(f"{year}{when}", "%Y%m%d %H:%M:%S.%f")
+    return moment.replace(tzinfo=timezone.utc).timestamp()
+
+
 def parse(line, year, proxy):
+    if match := START.match(line):
+        return {"time": to_time(year, match[1]), "type": "start", "target": match[2]}
     match = LINE.match(line)
     if not match:
         return None
     when, call, args = match.groups()
-    moment = datetime.strptime(f"{year}{when}", "%Y%m%d %H:%M:%S.%f")
-    event = {"time": moment.replace(tzinfo=timezone.utc).timestamp()}
+    event = {"time": to_time(year, when)}
     if call == "openat" and (found := OPEN.match(args)):
         name = next((s for s in SENSITIVE if s in found[1]), None)
         if name:
@@ -69,6 +77,8 @@ def read(path, proxy):
                 seen.add(key)
                 events.append(event)
             if len(events) >= MAX_EVENTS:
+                # say so, or code could hide behind thousands of harmless events
+                events.append({"time": event["time"], "type": "limit", "target": "activity record limit"})
                 break
     return events
 

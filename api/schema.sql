@@ -1,4 +1,4 @@
-CREATE TABLE runs (
+CREATE TABLE IF NOT EXISTS runs (
     id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     delivery_id     text NOT NULL UNIQUE,
     repo            text NOT NULL,

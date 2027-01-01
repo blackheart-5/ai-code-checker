@@ -1,12 +1,14 @@
 """Does the work for one message from the queue."""
 import logging
+import time
 
-from api import db, jobs
+from api import db, jobs, metrics
 from runner.compare import run_and_compare, to_markdown
 from runner.job import RepoTooLarge
 from worker.github import GitHub, NotAvailable
 
 RETRY_AFTER = 30
+RESULTS = {"pass": "Passed", "fail": "Flagged", "incomplete": "Incomplete"}
 log = logging.getLogger("worker")
 
 
@@ -27,8 +29,10 @@ def check_pull_request(run):
         try:
             report = run["report"]
             if report is None:      # not None if we crashed after saving it
+                start = time.monotonic()
                 report = run_and_compare(github.download(run["base_sha"]), github.download(run["head_sha"]))
                 db.save_report(run["id"], report)
+                metrics.record(CheckTime=time.monotonic() - start, **{RESULTS[report["verdict"]]: 1})
             post(github, run, to_markdown(report))
         except (RepoTooLarge, NotAvailable) as error:
             # trying again would not help
@@ -54,11 +58,13 @@ def handle(message):
         jobs.delete(message)
         return
     log.info("Run %s: checking %s #%s", run["id"], run["repo"], run["pr_number"])
+    metrics.record(QueueWait=(run["started_at"] - run["queued_at"]).total_seconds())
     try:
         problem = check_pull_request(run)
         db.finish(run["id"], problem)
     except Exception as error:
         log.exception("Run %s: try %s failed", run["id"], run["attempts"])
+        metrics.record(Error=1)
         if run["attempts"] >= db.MAX_ATTEMPTS:
             db.finish(run["id"], f"{type(error).__name__}: {error}")
             tell_pull_request(run, "Something went wrong on our side.")

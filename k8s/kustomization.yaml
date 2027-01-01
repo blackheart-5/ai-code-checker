@@ -1,0 +1,8 @@
+# The files that every cluster needs: kubectl apply -k k8s
+resources:
+  - namespace.yaml
+  - runtimeclass.yaml
+  - deny-all.yaml
+  - proxy.yaml
+  - proxy-policies.yaml
+  - tracer.yaml

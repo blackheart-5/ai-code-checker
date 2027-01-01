@@ -7,3 +7,11 @@ report.md
 AWS_GUIDE.md
 secrets/
 *.pem
+
+# Terraform and AWS
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
+infra/.kubeconfig
+results/detection.partial.json

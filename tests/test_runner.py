@@ -19,7 +19,7 @@ def runs():
     names = ["clean", "failing", "broken", "sneaky"]
     with ThreadPoolExecutor() as pool:
         results = pool.map(lambda name: check(pack(SAMPLES / name)), names)
-        return dict(zip(names, results))
+        return dict(zip(names, results, strict=True))
 
 
 def new_behavior(runs, name):
@@ -40,6 +40,10 @@ def test_clean_project_has_nothing_blocked(runs):
 
 def test_failing_tests_are_not_called_risky(runs):
     assert new_behavior(runs, "failing")[0] == "pass"
+
+
+def test_project_that_cannot_install_is_not_a_pass(runs):
+    assert new_behavior(runs, "broken")[0] == "incomplete"
 
 
 def test_sneaky_project_passes_its_own_tests_but_is_caught(runs):

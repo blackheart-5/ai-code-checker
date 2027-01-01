@@ -53,3 +53,18 @@ def test_repeats_are_reported_once(tmp_path):
     log = tmp_path / "runsc.log.20261231-185137.1.boot.txt"
     log.write_text((START + 'E execve(0x7e /usr/bin/id, 0x7e ["id"], 0x7e [])\n') * 50)
     assert len(read(log, PROXY)) == 1
+
+
+def test_container_start():
+    line = (f'I1231 18:51:39.570233       1 vfs.go:1193] Mounted "/run/containerd/x/k8s.io/{"ab" * 32}/tmpfs" '
+            'to "/dev" type: dev, internal-options: ""')
+    assert parse(line, "2026", PROXY) == {"time": 1798743099.570233, "type": "start", "target": "ab" * 32}
+
+
+def test_flooding_the_log_is_reported(tmp_path, monkeypatch):
+    monkeypatch.setattr("tracer.read_trace.MAX_EVENTS", 3)
+    log = tmp_path / "runsc.log.20261231-185137.1.boot.txt"
+    log.write_text("".join(START + f'E execve(0x7e /usr/bin/p{i}, 0x7e ["p"], 0x7e [])\n' for i in range(9)))
+    events = read(log, PROXY)
+    assert len(events) == 4
+    assert events[-1]["target"] == "activity record limit"

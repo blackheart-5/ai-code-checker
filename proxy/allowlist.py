@@ -8,6 +8,7 @@ from mitmproxy import http
 
 ALLOWED_HOSTS = {"pypi.org", "files.pythonhosted.org"}
 ALLOWED_METHODS = {"GET", "HEAD"}
+MAX_SENT = 5_000_000    # bytes
 DECOY_KEY = os.environ["DECOY_KEY"].encode()
 
 
@@ -48,6 +49,20 @@ def http_connect(flow):
     connection_strategy=lazy and upstream_cert=false in k8s/proxy.yaml.
     """
     log(flow, host_problem(flow))
+
+
+def requestheaders(flow):
+    """Stop a huge upload early, because the proxy keeps what it checks in memory."""
+    size = flow.request.headers.get("content-length", "0")
+    if not size.isdigit() or int(size) > MAX_SENT:
+        log(flow, "sends too much data")
+        flow.kill()
+
+
+def responseheaders(flow):
+    """Pass downloads on piece by piece, so big packages do not fill the memory."""
+    if not host_problem(flow):
+        flow.response.stream = True
 
 
 def request(flow):

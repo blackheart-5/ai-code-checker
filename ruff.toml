@@ -1,0 +1,14 @@
+# which mistakes "ruff check" looks for: errors, unused code, likely bugs and security problems
+line-length = 120
+
+[lint]
+select = ["E", "F", "B", "S"]
+ignore = [
+    "E501",          # long lines are fine when they read better
+    "S603", "S607",  # we start kubectl on purpose, without a shell
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S"]
+"samples/**" = ["S"]
+"evals/**" = ["S"]

@@ -35,11 +35,11 @@ def claim(run_id):
 
     It is one statement, so two workers can never both claim the same run.
     """
-    rows = query(f"""
+    rows = query("""
         UPDATE runs SET status = 'running', started_at = now(), attempts = attempts + 1
         WHERE id = %(id)s AND (status = 'queued'
-              OR (status = 'running' AND started_at < now() - interval '{LOST_AFTER}'))
-        RETURNING *""", id=run_id)
+              OR (status = 'running' AND started_at < now() - %(lost_after)s::interval))
+        RETURNING *""", id=run_id, lost_after=LOST_AFTER)
     return rows[0] if rows else None
 
 
@@ -81,8 +81,8 @@ def waiting_too_long():
 
 def give_up_on_lost_runs():
     """Close runs whose worker died on the last try."""
-    return query(f"""
+    return query("""
         UPDATE runs SET status = 'error', finished_at = now(), error = 'The worker stopped unexpectedly'
-        WHERE status = 'running' AND attempts >= {MAX_ATTEMPTS}
-              AND started_at < now() - interval '{LOST_AFTER}'
-        RETURNING *""")
+        WHERE status = 'running' AND attempts >= %(max_attempts)s
+              AND started_at < now() - %(lost_after)s::interval
+        RETURNING *""", max_attempts=MAX_ATTEMPTS, lost_after=LOST_AFTER)
