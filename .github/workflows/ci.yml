@@ -120,5 +120,6 @@ jobs:
           if ! healthy; then
             echo "::error::The new version is not healthy. Going back to the old one."
             deploy "$old_api" "$old_worker"
+            healthy && echo "The old version is running again."
             exit 1
           fi

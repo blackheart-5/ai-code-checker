@@ -4,9 +4,9 @@ Shows what a pull request **does**, not just what it says. It runs the old and n
 
 ![The checker's comment. It says the pull request needs review, because it tried to send decoy AWS credentials to example.com, opened the credentials file, sent a POST request to PyPI and tried to skip the proxy.](docs/images/comment.png)
 
-*The comment from the end-to-end test. The project's own tests pass, but the checker still catches what the code did. On a real pull request it reported the same four findings, plus one harmless extra row that has since been [fixed](ERRORS.md).*
+*The comment on a real pull request, checked on AWS. The project's own tests pass, but the checker still catches what the code did. I wrote this pull request to test it.*
 
-**Status:** It works with real GitHub, running on one computer. On 31 December 2026 it checked its first real pull request and commented about 90 seconds after it was opened. The same day it was started on AWS, where its security tests pass. It has not checked a real pull request from there yet, and CI/CD has not run yet.
+**Status:** It works with real GitHub, on one computer and on AWS. On 31 December 2026 it checked a real pull request from AWS and commented 33 seconds after GitHub sent the message. CI/CD has not run yet.
 
 ## How it works so far
 
@@ -305,7 +305,7 @@ Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0
 - gVisor is installed when a node starts, from a fixed release with a checked checksum.
 - Pods get short AWS logins, and sandbox pods get none.
 
-**Checked on the real cluster:** all 13 sandbox and proxy tests and all 8 runner tests pass. The public address refuses unsigned messages, and sandbox pods cannot reach the database.
+**Checked on the real cluster:** all 13 sandbox and proxy tests and all 8 runner tests pass. The public address refuses unsigned messages, and sandbox pods cannot reach the database. A real pull request was checked from start to finish, with all four planted behaviors reported and nothing extra.
 
 **Found there, and not on kind:** a new pod had network access for about half a second, before its rules applied. Now no project code runs until the network has been shown to be blocked ([#43](ERRORS.md)).
 
@@ -327,7 +327,6 @@ GitHub logs in to AWS with OIDC, so no AWS key is stored. The sandbox tests need
 
 ## Next
 
-- Check a real pull request on AWS
 - Run the CI/CD workflow on GitHub
 - Limit how many checks each repository can use
 - Give the GitHub key to a small separate service, away from the worker
