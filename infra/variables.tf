@@ -9,9 +9,15 @@ variable "alert_email" {
 }
 
 variable "github_repo" {
-  description = "The repository allowed to deploy, such as name/repo. Empty means nobody"
+  # GitHub adds ID numbers, so that nobody can reuse a deleted name to get in. To see yours:
+  # gh api repos/NAME/REPO/actions/oidc/customization/sub
+  description = "The repository allowed to deploy, such as name@1/repo@2. Empty means nobody"
   type        = string
   default     = ""
+  validation {
+    condition     = can(regex("^([^/@]+@[0-9]+/[^/@]+@[0-9]+)?$", var.github_repo))
+    error_message = "Include the ID numbers, such as name@1/repo@2."
+  }
 }
 
 variable "github_branch" {
