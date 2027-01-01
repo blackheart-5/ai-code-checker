@@ -321,6 +321,7 @@ Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0
 - **A good version** was live about 2 minutes 40 seconds after the push.
 - **A broken version**, made on purpose, passed every test but could not start. The workflow went back to the old version and confirmed that it was running.
 - The public address was called once a second during both. All 557 calls were answered.
+- **A third deploy dropped 2 calls**, because old copies of the API stopped too early. Now they keep answering for 10 seconds. Before the fix, 11 of 654 calls failed while the API was replaced 3 times. After it, none of 895 failed in 4 replacements ([#46](ERRORS.md)).
 
 ![The workflow's log: the new version times out, the workflow goes back to the old one, and the old one is healthy. Below it, the error from the broken version and the 557 answered calls.](docs/images/rollback.png)
 

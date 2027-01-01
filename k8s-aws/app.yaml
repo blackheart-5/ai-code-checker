@@ -65,6 +65,9 @@ spec:
           livenessProbe:
             httpGet: {path: /healthz, port: 8000}
             initialDelaySeconds: 10
+          lifecycle:
+            # an old copy still gets a few calls after it is told to stop, so keep answering
+            preStop: {sleep: {seconds: 10}}
           securityContext: *locked
           resources: *small
 ---
