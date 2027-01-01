@@ -77,7 +77,7 @@ module "eks" {
     }
   }
 
-  # the load balancer may reach the API on the nodes
+  # API Gateway may reach the API on the nodes
   node_security_group_additional_rules = {
     api = {
       type                     = "ingress"

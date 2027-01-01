@@ -1,5 +1,6 @@
 import pytest
 
+from runner import events
 from runner.events import find_stage, proxy_ran_all_along, stage_starts
 
 
@@ -47,3 +48,11 @@ def proxy(state):
 ])
 def test_proxy_restart_is_noticed(proxies, complete):
     assert proxy_ran_all_along(proxies, CHECK) is complete
+
+
+def test_only_our_own_network_check_is_left_out(monkeypatch):
+    own = {"time": SLEEP_RAN - 2, "type": "connection", "target": "1.1.1.1:443"}        # during unpack
+    theirs = {"time": SLEEP_RAN + 2, "type": "connection", "target": "1.1.1.1:443"}     # during install
+    monkeypatch.setattr(events, "trace_events", lambda pod: [*TRACE, own, theirs])
+    monkeypatch.setattr(events, "network_events", lambda pod: [])
+    assert events.get_events(POD) == [{"stage": "install", "type": "connection", "target": "1.1.1.1:443"}]

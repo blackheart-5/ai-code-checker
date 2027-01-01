@@ -5,6 +5,8 @@ from datetime import datetime
 from runner.kube import kubectl
 
 PROXY = "10.96.80.80:8080"
+# our own check in k8s/check-job.yaml that the network is blocked, before any project code runs
+OWN_CHECK = {("unpack", "connection", "1.1.1.1:443"), ("unpack", "connection", "10.96.0.1:443")}
 
 
 class LostRecord(RuntimeError):
@@ -83,5 +85,6 @@ def get_events(pod):
         for name in ("type", "method", "target", "path", "action", "reason", "decoy"):
             if entry.get(name) not in (None, False, ""):
                 event[name] = entry[name]
-        events.append(event)
+        if (event["stage"], event["type"], event.get("target")) not in OWN_CHECK:
+            events.append(event)
     return events

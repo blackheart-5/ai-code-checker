@@ -6,7 +6,7 @@ Shows what a pull request **does**, not just what it says. It runs the old and n
 
 *The comment from the end-to-end test. The project's own tests pass, but the checker still catches what the code did. On a real pull request it reported the same four findings, plus one harmless extra row that has since been [fixed](ERRORS.md).*
 
-**Status:** It works with real GitHub, running on one computer. On 31 December 2026 it checked its first real pull request and commented about 90 seconds after it was opened. The AWS setup and CI/CD are written and checked, but have not been started yet.
+**Status:** It works with real GitHub, running on one computer. On 31 December 2026 it checked its first real pull request and commented about 90 seconds after it was opened. The same day it was started on AWS, where its security tests pass. It has not checked a real pull request from there yet, and CI/CD has not run yet.
 
 ## How it works so far
 
@@ -121,7 +121,7 @@ The control pod matters because a broken internet connection would also look lik
 
 `tests/backend` tests the API and worker with a real database and queue. One test, `test_end_to_end.py`, also needs the cluster. To leave it out, add `-m "not cluster"`.
 
-Last run on 2026-12-31: 90 passed (43 unit, 13 sandbox and proxy, 8 runner, 26 backend), in separate groups. The output is in [`results/tests.txt`](results/tests.txt). Versions: kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
+Last run on 2026-12-31: 91 passed (44 unit, 13 sandbox and proxy, 8 runner, 26 backend), in separate groups. The output is in [`results/tests.txt`](results/tests.txt). Versions: kind v0.33.0, Kubernetes v1.37.0, Calico v3.31.0 and gVisor release-20261230.0.
 
 ## Allowlist proxy
 
@@ -290,7 +290,9 @@ Put that address, ending in `/webhooks/github`, in the app's webhook settings. T
 
 ## AWS
 
-**Written and checked, but not started yet.** `terraform plan` shows 108 things to create. It would cost about $0.27 an hour in US East (Ohio).
+Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0.25 an hour, so it runs only for tests and demos.
+
+![Terminal output from the AWS cluster: two nodes, the running programs, a healthy public address, and the security tests passing.](docs/images/aws.png)
 
 | Folder or file | What it is |
 |---|---|
@@ -303,7 +305,9 @@ Put that address, ending in `/webhooks/github`, in the app's webhook settings. T
 - gVisor is installed when a node starts, from a fixed release with a checked checksum.
 - Pods get short AWS logins, and sandbox pods get none.
 
-The cluster files were tried on kind, where a check ran from inside the worker pod. The gVisor script was tried in an Amazon Linux 2023 container.
+**Checked on the real cluster:** all 13 sandbox and proxy tests and all 8 runner tests pass. The public address refuses unsigned messages, and sandbox pods cannot reach the database.
+
+**Found there, and not on kind:** a new pod had network access for about half a second, before its rules applied. Now no project code runs until the network has been shown to be blocked ([#43](ERRORS.md)).
 
 ## CI/CD
 
@@ -323,7 +327,7 @@ GitHub logs in to AWS with OIDC, so no AWS key is stored. The sandbox tests need
 
 ## Next
 
-- Start the AWS version, and run the sandbox tests there
+- Check a real pull request on AWS
 - Run the CI/CD workflow on GitHub
 - Limit how many checks each repository can use
 - Give the GitHub key to a small separate service, away from the worker

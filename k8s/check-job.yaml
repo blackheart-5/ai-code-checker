@@ -18,7 +18,25 @@ spec:
       initContainers:
         - name: unpack
           image: python:3.13-slim
-          command: ["sh", "-c", "mkdir -p /work/src && tar -xzf /repo/repo.tar.gz -C /work/src --strip-components=1"]
+          command: ["sh", "-c"]
+          args:
+            - |
+              mkdir -p /work/src && tar -xzf /repo/repo.tar.gz -C /work/src --strip-components=1 || exit 1
+              # On AWS, a new pod can use the network for a moment before its rules apply.
+              # So no code from the project runs until direct connections were blocked for 2 seconds.
+              python -I -c '
+              import socket, sys, time
+              start = last_open = time.monotonic()
+              while time.monotonic() - last_open < 2:
+                  if time.monotonic() - start > 30:
+                      sys.exit("The network is not blocked, so the check was stopped")
+                  for address in ("1.1.1.1", "10.96.0.1"):
+                      try:
+                          socket.create_connection((address, 443), timeout=0.3).close()
+                          last_open = time.monotonic()
+                      except OSError:
+                          pass
+              '
           securityContext: &locked
             runAsNonRoot: true
             runAsUser: 1000
@@ -42,7 +60,6 @@ spec:
           command: ["sh", "-c"]
           args:
             - |
-              sleep 3
               set -- pytest
               if [ -f requirements.txt ]; then set -- "$@" -r requirements.txt; fi
               pip install --no-cache-dir --disable-pip-version-check --progress-bar off --target /work/lib "$@"

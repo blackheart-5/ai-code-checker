@@ -1,16 +1,12 @@
-Full test run, 2026-12-31, in separate groups: 43 unit + 25 backend + 1 end to end + 13 sandbox and proxy + 8 runner = 90 passed
+Full test run, 2026-12-31, in separate groups: 44 unit + 26 backend (1 of them end to end) + 13 sandbox and proxy + 8 runner = 91 passed
 
 --- unit
-...........................................                              [100%]
-43 passed in 1.67s
+............................................                             [100%]
+44 passed in 1.78s
 
---- backend
-.........................                                                [100%]
-25 passed, 1 deselected, 1 warning in 37.88s
-
---- end to end
-.                                                                        [100%]
-1 passed in 93.20s (0:01:33)
+--- backend and end to end
+..........................                                               [100%]
+26 passed, 1 warning in 114.40s (0:01:54)
 
 --- sandbox and proxy
 .............                                                            [100%]
@@ -18,4 +14,16 @@ Full test run, 2026-12-31, in separate groups: 43 unit + 25 backend + 1 end to e
 
 --- runner
 ........                                                                 [100%]
-8 passed in 135.40s (0:02:15)
+8 passed in 140.80s (0:02:20)
+
+=== On the AWS cluster, 2026-12-31
+
+--- sandbox and proxy
+.........                                                                [100%]
+9 passed in 104.52s (0:01:44)
+....                                                                     [100%]
+4 passed in 34.13s
+
+--- runner
+........                                                                 [100%]
+8 passed in 168.18s (0:02:48)

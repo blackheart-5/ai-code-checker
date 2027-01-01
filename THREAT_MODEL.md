@@ -2,7 +2,7 @@
 
 What could go wrong, what stops it, and what is still open. Written on 31 December 2026.
 
-"Tested" means an automated test or the [detection measurement](results/detection.md) checks it. "AWS only" means it is written in `infra/` or `k8s-aws/` but has not been deployed yet.
+"Tested" means an automated test or the [detection measurement](results/detection.md) checks it. "Tested on AWS" means it was checked on the real cluster on 31 December 2026. "AWS only" means it is in place there, but no test tries to break it.
 
 ## What needs protecting
 
@@ -34,12 +34,13 @@ The double line is the important one. Everything inside the sandbox is untrusted
 | Attack | Protection | Checked? |
 |---|---|---|
 | Break out through a kernel bug | gVisor stands between the code and the node's kernel. Non-root user, no capabilities, seccomp | Tested that gVisor is in use. An escape was not attempted |
-| Reach another program after breaking out | Untrusted code runs on separate nodes | AWS only |
+| Reach another program after breaking out | Untrusted code runs on separate nodes | Seen on AWS: sandbox pods ran only on the sandbox node |
 | Steal real credentials | There are none in the sandbox: no Kubernetes token and no AWS role | Kubernetes token tested |
-| Reach the database after breaking out | Only the nodes that run our own programs may connect to it | AWS only |
-| Get the node's AWS permissions | Network policy blocks the metadata address, and nodes require IMDSv2 with a hop limit of 1 | Blocking tested locally. Hop limit is AWS only |
+| Reach the database after breaking out | Only the nodes that run our own programs may connect to it | Tested on AWS, from a pod on the sandbox node |
+| Get the node's AWS permissions | Network policy blocks the metadata address, and nodes require IMDSv2 with a hop limit of 1 | Blocking tested on AWS. Hop limit is AWS only |
 | Send data out | All traffic is blocked except to the proxy, which allows two sites and only `GET` and `HEAD` | Tested |
 | Use up the computer | CPU, memory and time limits, a quota for the namespace, and a 5 MB limit on uploads | Tested |
+| Use the network before the rules apply | No project code runs until direct connections have been blocked for 2 seconds | Tested on AWS, with the network blocked and open |
 | Leave something behind for the next check | Every check gets a new pod, deleted afterwards | Tested |
 | Edit the evidence | The records are kept outside the sandbox | By design |
 | Crash the proxy to erase its log | The result is refused if the proxy restarted during the check | Unit tested. Not tried against the real proxy |
@@ -57,7 +58,7 @@ The double line is the important one. Everything inside the sandbox is untrusted
 | Send a real message again | Each pair of commits is checked once | Tested |
 | Send a huge body | Reading stops at 5 MB | Tested |
 | Send a flood of messages | API Gateway limits requests to 10 a second | AWS only |
-| Reach other parts of the system | Only two addresses are public. The database and nodes are private | AWS only |
+| Reach other parts of the system | Only two addresses are public. The database and nodes are private | Tested on AWS |
 
 ## Attacks on our own parts
 
@@ -65,7 +66,7 @@ The double line is the important one. Everything inside the sandbox is untrusted
 |---|---|---|
 | A stolen GitHub token | It lasts up to an hour, for one repository and two permissions | Tested |
 | A hacked API | It can only send to the queue and use the database. It has no Kubernetes access | AWS only |
-| A hacked worker | Its permissions are limited to three namespaces | AWS only |
+| A hacked worker | Its permissions are limited to three namespaces, one queue and sending metrics | Partly tested on AWS: it could not list storage or clusters |
 | A stolen AWS key in GitHub | There is none. GitHub gets a short login, for one repository and branch | AWS only |
 | A changed package, image or workflow action | Python packages and workflow actions are pinned, and CI scans for known problems | Partly: see below |
 
@@ -89,7 +90,7 @@ These are real. They are listed so that nobody trusts a result more than they sh
 - The worker can run commands in the activity reader's pod. A hacked worker could misuse that.
 - The proxy is shared, and keeps uploads in memory while it checks them. Many uploads at once, or a flaw in mitmproxy, could stop it and delay other checks.
 - `python:3.13-slim` is not pinned to an exact version, so it can change.
-- On AWS, a new pod may have network access for a moment before its policy applies. The first stage runs only our own command and is followed by a 3 second wait. This must be tested on AWS.
+- On AWS, a new pod has network access for about half a second, before its rules apply. Our own check waits for the rules before any project code runs. AWS also has a strict mode that starts pods blocked, which would be a second layer.
 - Reports are kept in the database with no end date.
 
 ## What a result means

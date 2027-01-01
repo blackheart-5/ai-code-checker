@@ -1,5 +1,5 @@
 # The public HTTPS address for GitHub:
-# API Gateway (public, HTTPS) -> private link -> internal load balancer -> API pods
+# API Gateway (public, HTTPS) -> private link -> system node -> API pods
 
 locals {
   api_port = 30080 # the port that k8s-aws/app.yaml opens on each node
@@ -14,56 +14,42 @@ resource "aws_security_group" "entrance" {
   }
 }
 
-resource "aws_vpc_security_group_ingress_rule" "entrance" {
-  security_group_id            = aws_security_group.entrance.id
-  description                  = "Only from API Gateway, which uses this same group"
-  referenced_security_group_id = aws_security_group.entrance.id
-  ip_protocol                  = "tcp"
-  from_port                    = 80
-  to_port                      = 80
-}
-
 resource "aws_vpc_security_group_egress_rule" "entrance" {
   security_group_id = aws_security_group.entrance.id
-  description       = "To the load balancer and the nodes"
+  description       = "To the API on the nodes"
   cidr_ipv4         = module.vpc.vpc_cidr_block
   ip_protocol       = "tcp"
-  from_port         = 80
+  from_port         = local.api_port
   to_port           = local.api_port
 }
 
-resource "aws_lb" "api" {
-  name               = local.name
-  load_balancer_type = "network"
-  internal           = true
-  subnets            = module.vpc.private_subnets
-  security_groups    = [aws_security_group.entrance.id]
+# Cloud Map is an address book. API Gateway looks up here where the API runs.
+# A load balancer would also follow nodes that get replaced. This does not:
+# run "terraform apply" again if the system node changes.
+resource "aws_service_discovery_http_namespace" "main" {
+  name = local.name
 }
 
-resource "aws_lb_target_group" "api" {
-  name     = local.name
-  vpc_id   = module.vpc.vpc_id
-  protocol = "TCP"
-  port     = local.api_port
-  health_check {
-    protocol = "HTTP"
-    path     = "/healthz"
+resource "aws_service_discovery_service" "api" {
+  name         = "api"
+  namespace_id = aws_service_discovery_http_namespace.main.id
+}
+
+data "aws_instances" "system" {
+  instance_tags = {
+    "eks:cluster-name"   = module.eks.cluster_name
+    "eks:nodegroup-name" = split(":", module.eks.eks_managed_node_groups["system"].node_group_id)[1]
   }
+  instance_state_names = ["running"]
 }
 
-resource "aws_lb_listener" "api" {
-  load_balancer_arn = aws_lb.api.arn
-  port              = 80
-  protocol          = "TCP"
-  default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.api.arn
+resource "aws_service_discovery_instance" "api" {
+  service_id  = aws_service_discovery_service.api.id
+  instance_id = "system-node"
+  attributes = {
+    AWS_INSTANCE_IPV4 = data.aws_instances.system.private_ips[0]
+    AWS_INSTANCE_PORT = local.api_port
   }
-}
-
-resource "aws_autoscaling_attachment" "api" {
-  autoscaling_group_name = module.eks.eks_managed_node_groups["system"].node_group_autoscaling_group_names[0]
-  lb_target_group_arn    = aws_lb_target_group.api.arn
 }
 
 resource "aws_apigatewayv2_api" "public" {
@@ -81,7 +67,7 @@ resource "aws_apigatewayv2_integration" "api" {
   api_id             = aws_apigatewayv2_api.public.id
   integration_type   = "HTTP_PROXY"
   integration_method = "ANY"
-  integration_uri    = aws_lb_listener.api.arn
+  integration_uri    = aws_service_discovery_service.api.arn
   connection_type    = "VPC_LINK"
   connection_id      = aws_apigatewayv2_vpc_link.api.id
 }
