@@ -6,7 +6,7 @@ Shows what a pull request **does**, not just what it says. It runs the old and n
 
 *The comment on a real pull request, checked on AWS. The project's own tests pass, but the checker still catches what the code did. I wrote this pull request to test it.*
 
-**Status:** It works with real GitHub, on one computer and on AWS. On 31 December 2026 it checked a real pull request from AWS and commented 33 seconds after GitHub sent the message. CI/CD has not run yet.
+**Status:** It works with real GitHub, on one computer and on AWS. On 31 December 2026 it checked a real pull request from AWS and commented 33 seconds after GitHub sent the message. GitHub Actions deploys it, and has recovered from a broken version in a test.
 
 ## How it works so far
 
@@ -311,10 +311,18 @@ Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0
 
 ## CI/CD
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) is written and checked, but has not run on GitHub yet.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on GitHub Actions.
 
 1. **Every change:** lint, unit tests, API and worker tests, Terraform and Kubernetes checks, and a scan for leaked secrets and known security holes.
 2. **On the main branch, once AWS is set up:** build both images, scan them, deploy, and check `/healthz`. If the new version is unhealthy, it goes back to the old one.
+
+**Tested both ways on 31 December 2026:**
+
+- **A good version** was live about 2 minutes 40 seconds after the push.
+- **A broken version**, made on purpose, passed every test but could not start. The workflow went back to the old version and confirmed that it was running.
+- The public address was called once a second during both. All 557 calls were answered.
+
+![The workflow's log: the new version times out, the workflow goes back to the old one, and the old one is healthy. Below it, the error from the broken version and the 557 answered calls.](docs/images/rollback.png)
 
 GitHub logs in to AWS with OIDC, so no AWS key is stored. The sandbox tests need gVisor, so they are run by hand.
 
@@ -327,6 +335,6 @@ GitHub logs in to AWS with OIDC, so no AWS key is stored. The sandbox tests need
 
 ## Next
 
-- Run the CI/CD workflow on GitHub
+- Start the built images in CI, so that one that cannot start never reaches AWS
 - Limit how many checks each repository can use
 - Give the GitHub key to a small separate service, away from the worker

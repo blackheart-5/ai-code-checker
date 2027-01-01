@@ -74,7 +74,7 @@ metadata:
   name: api
   namespace: checker
 spec:
-  type: NodePort          # the internal load balancer connects to this port
+  type: NodePort          # API Gateway connects to this port
   selector: {app: api}
   ports:
     - {port: 80, targetPort: 8000, nodePort: 30080}

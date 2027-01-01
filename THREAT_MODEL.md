@@ -67,7 +67,7 @@ The double line is the important one. Everything inside the sandbox is untrusted
 | A stolen GitHub token | It lasts up to an hour, for one repository and two permissions | Tested |
 | A hacked API | It can only send to the queue and use the database. It has no Kubernetes access | AWS only |
 | A hacked worker | Its permissions are limited to three namespaces, one queue and sending metrics | Partly tested on AWS: it could not list storage or clusters |
-| A stolen AWS key in GitHub | There is none. GitHub gets a short login, for one repository and branch | AWS only |
+| A stolen AWS key in GitHub | There is none. GitHub gets a short login, for one repository and branch | Seen working on AWS. No test tries it from another repository |
 | A changed package, image or workflow action | Python packages and workflow actions are pinned, and CI scans for known problems | Partly: see below |
 
 ## Known gaps
@@ -86,6 +86,7 @@ These are real. They are listed so that nobody trusts a result more than they sh
 
 - The worker holds the GitHub App key *and* controls the sandbox. A separate, smaller service could create the tokens.
 - Anyone who can open a pull request on a connected repository can use computing time. There is no limit for each repository yet.
+- Whoever can push to the main branch can change the running app, and so reach its secrets. A company would require a second person to approve each change.
 - On AWS, the cluster's control address is reachable from the internet, so that GitHub can deploy. It still needs a valid AWS login. A company would keep it private.
 - The worker can run commands in the activity reader's pod. A hacked worker could misuse that.
 - The proxy is shared, and keeps uploads in memory while it checks them. Many uploads at once, or a flaw in mitmproxy, could stop it and delay other checks.
