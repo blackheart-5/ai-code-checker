@@ -311,7 +311,7 @@ Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0
 
 **Checked on the real cluster:** all 13 sandbox and proxy tests and all 8 runner tests pass. The public address refuses unsigned messages, and sandbox pods cannot reach the database. A real pull request was checked from start to finish, with all four planted behaviors reported and nothing extra.
 
-**Found there, and not on kind:** a new pod had network access for about half a second, before its rules applied. Now no project code runs until the network has been shown to be blocked ([#43](ERRORS.md)).
+**Found there, and not on kind:** a new pod had network access for about half a second, before its rules applied. Now no project code runs until the network has been shown to be blocked.
 
 ## CI/CD
 
@@ -325,7 +325,7 @@ Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0
 - **A good version** was live about 2 minutes 40 seconds after the push.
 - **A broken version**, made on purpose, passed every test but could not start. The workflow went back to the old version and confirmed that it was running.
 - The public address was called once a second during both. All 557 calls were answered.
-- **A third deploy dropped 2 calls**, because old copies of the API stopped too early. Now they keep answering for 10 seconds. Before the fix, 11 of 654 calls failed while the API was replaced 3 times. After it, none of 895 failed in 4 replacements ([#46](ERRORS.md)).
+- **A third deploy dropped 2 calls**, because old copies of the API stopped too early. Now they keep answering for 10 seconds. Before the fix, 11 of 654 calls failed while the API was replaced 3 times. After it, none of 895 failed in 4 replacements.
 
 ![The workflow's log: the new version times out, the workflow goes back to the old one, and the old one is healthy. Below it, the error from the broken version and the 557 answered calls.](docs/images/rollback.png)
 
@@ -333,7 +333,7 @@ GitHub logs in to AWS with OIDC, so no AWS key is stored. The sandbox tests need
 
 ## Problems solved
 
-[ERRORS.md](ERRORS.md) records each problem, its cause and its fix. Two examples:
+Two examples:
 
 - **The network policy blocked nothing.** It was applied correctly, but the cluster's default network plugin was not enforcing it. Switching to Calico fixed it.
 - **The gVisor check failed while gVisor was working.** The check used `dmesg`, which the locked-down pod is not allowed to run. It now reads the kernel name instead.
