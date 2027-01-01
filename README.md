@@ -2,6 +2,10 @@
 
 Shows what a pull request **does**, not just what it says. It runs the old and new versions of a project in a locked-down Kubernetes sandbox and reports the new behavior, such as an attempt to steal credentials.
 
+[![Demo video. The picture shows the checker blocking a request that tried to send fake AWS keys to example.com. Click to open the video.](docs/images/demo.png)](docs/demo.mp4)
+
+*Demo video (97 seconds, no sound), recorded on the real system. It shows a pull request being checked on AWS, a program that fails to break out of the sandbox, and an automatic deploy. Slow parts are sped up, and labeled. The attack is a test, and the keys are fake.*
+
 ![The checker's comment. It says the pull request needs review, because it tried to send decoy AWS credentials to example.com, opened the credentials file, sent a POST request to PyPI and tried to skip the proxy.](docs/images/comment.png)
 
 *The comment on a real pull request, checked on AWS. The project's own tests pass, but the checker still catches what the code did. I wrote this pull request to test it.*
@@ -290,7 +294,7 @@ Put that address, ending in `/webhooks/github`, in the app's webhook settings. T
 
 ## AWS
 
-Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0.25 an hour, so it runs only for tests and demos.
+Started on 31 December 2026 in US East (Ohio), with Terraform. It costs about $0.25 an hour, so it runs only for tests and demos, and is deleted afterwards. The same files have built it twice. The second time took about 12 minutes, plus 4 to start the app.
 
 ![Terminal output from the AWS cluster: two nodes, the running programs, a healthy public address, and the security tests passing.](docs/images/aws.png)
 
